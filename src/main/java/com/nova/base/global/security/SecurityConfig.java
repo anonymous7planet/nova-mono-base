@@ -4,6 +4,7 @@ import com.nova.base.global.config.CorsProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -12,19 +13,19 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
- * Spring Security 기본 틀.
+ * Spring Security 설정.
  * <ul>
- *     <li>세션 미사용(STATELESS) - 나중에 JWT 등 토큰 인증을 붙이기 위한 준비</li>
- *     <li>PUBLIC_URLS 는 인증 없이 접근 가능, 나머지는 인증 필요</li>
+ *     <li>세션 미사용(STATELESS) + JWT 인증 (OAuth2 Resource Server 표준 방식)</li>
+ *     <li>요청 헤더 "Authorization: Bearer {accessToken}" 을 스프링 필터가 검증</li>
  *     <li>401/403 도 공통 응답 형식으로 반환</li>
  * </ul>
- * TODO: 인증 방식(JWT 등) 추가 시 /api/v1/** 를 PUBLIC_URLS 에서 빼고 필요한 것만 열 것.
  */
 @Configuration
 @EnableWebSecurity
@@ -32,16 +33,29 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    /** 인증 없이 접근 가능한 URL (모든 HTTP 메서드) */
     private static final String[] PUBLIC_URLS = {
             "/error",
             "/actuator/health", "/actuator/health/**", "/actuator/info",
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
-            "/h2-console/**",
-            "/api/v1/**"
+            "/h2-console/**"
+    };
+
+    /** 인증 없이 호출하는 POST API (로그인·토큰 재발급·회원가입) */
+    private static final String[] PUBLIC_POST_URLS = {
+            "/api/v1/auth/login",
+            "/api/v1/auth/refresh",
+            "/api/v1/members"
+    };
+
+    /** 인증 없이 호출하는 GET API */
+    private static final String[] PUBLIC_GET_URLS = {
+            "/api/v1/common-codes", "/api/v1/common-codes/**"
     };
 
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
+    private final JwtAuthenticationConverter jwtAuthenticationConverter;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -55,7 +69,14 @@ public class SecurityConfig {
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin())) // H2 콘솔용
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_URLS).permitAll()
+                        .requestMatchers(HttpMethod.POST, PUBLIC_POST_URLS).permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_URLS).permitAll()
+                        .requestMatchers("/api/v1/members/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
+                        .authenticationEntryPoint(authenticationEntryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler));
@@ -77,6 +98,7 @@ public class SecurityConfig {
         return source;
     }
 
+    /** 비밀번호 암호화 (기본 bcrypt, 저장값 앞에 {bcrypt} 접두어) */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();

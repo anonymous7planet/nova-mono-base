@@ -1,6 +1,7 @@
 package com.nova.base.domain.member.dto;
 
 import com.nova.base.domain.member.type.Gender;
+import com.nova.base.domain.member.type.MemberRole;
 import com.nova.base.domain.member.type.MemberStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
@@ -20,6 +21,10 @@ public record MemberUpdateRequest(
 
         @Schema(description = "상태 (공통코드 MemberStatus)", example = "ACTIVE")
         @NotNull(message = "상태는 필수입니다.")
-        MemberStatus status
+        MemberStatus status,
+
+        @Schema(description = "권한 (공통코드 MemberRole)", example = "USER")
+        @NotNull(message = "권한은 필수입니다.")
+        MemberRole role
 ) {
 }

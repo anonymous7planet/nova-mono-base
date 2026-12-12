@@ -1,22 +1,26 @@
 package com.nova.base.domain.member.controller;
 
-import tools.jackson.databind.json.JsonMapper;
 import com.nova.base.domain.member.dto.MemberCreateRequest;
 import com.nova.base.domain.member.dto.MemberUpdateRequest;
 import com.nova.base.domain.member.type.Gender;
+import com.nova.base.domain.member.type.MemberRole;
 import com.nova.base.domain.member.type.MemberStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -27,12 +31,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * 회원 API 통합 테스트. 실제 스프링 + H2 DB 로 요청→응답 전체 흐름을 확인한다.
- * 각 테스트는 @Transactional 로 끝나면 롤백되어 서로 영향을 주지 않는다.
+ * <p>
+ * 회원가입 외 API 는 ADMIN 권한이 필요하므로 spring-security-test 의 jwt() 로 관리자 토큰을 흉내 낸다.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
 class MemberControllerTest {
+
+    private static final String ADMIN_UUID = "00000000-0000-0000-0000-00000000a001";
 
     @Autowired
     private MockMvc mockMvc;
@@ -43,98 +50,105 @@ class MemberControllerTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
-    private ResultActions createMember(String email, String name) throws Exception {
-        return mockMvc.perform(post("/api/v1/members")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(jsonMapper.writeValueAsString(new MemberCreateRequest(email, name, Gender.MALE))));
+    private static JwtRequestPostProcessor admin() {
+        return jwt().jwt(j -> j.subject(ADMIN_UUID)).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
     }
 
-    private long createAndGetId(String email, String name) throws Exception {
-        String body = createMember(email, name).andReturn().getResponse().getContentAsString();
-        return jsonMapper.readTree(body).path("data").path("id").asLong();
+    private ResultActions signUp(String email, String name) throws Exception {
+        return mockMvc.perform(post("/api/v1/members")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(
+                        new MemberCreateRequest(email, "password1234!", name, Gender.MALE))));
+    }
+
+    private String signUpAndGetUuid(String email, String name) throws Exception {
+        String body = signUp(email, name).andReturn().getResponse().getContentAsString();
+        return jsonMapper.readTree(body).path("data").path("uuid").asText();
     }
 
     @Test
-    @DisplayName("등록 성공: 201 + 공통 응답 + traceId 헤더, DB 에는 code(M) 로 저장")
-    void create() throws Exception {
-        createMember("hong@nova.com", "홍길동")
+    @DisplayName("회원가입 성공: 인증 없이 201, 내부 PK 는 응답에 없음, 비밀번호는 암호화 저장")
+    void signUpSuccess() throws Exception {
+        signUp("hong@nova.com", "홍길동")
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("X-Trace-Id"))
                 .andExpect(jsonPath("$.success").value(true))
-                .andExpect(jsonPath("$.data.email").value("hong@nova.com"))
-                .andExpect(jsonPath("$.data.gender").value("MALE"))
-                .andExpect(jsonPath("$.data.status").value("ACTIVE"))
-                .andExpect(jsonPath("$.data.createdAt").exists());
+                .andExpect(jsonPath("$.data.uuid").isNotEmpty())
+                .andExpect(jsonPath("$.data.id").doesNotExist())
+                .andExpect(jsonPath("$.data.password").doesNotExist())
+                .andExpect(jsonPath("$.data.role").value("USER"))
+                .andExpect(jsonPath("$.data.status").value("ACTIVE"));
 
-        String savedGender = jdbcTemplate.queryForObject(
-                "select gender from member where email = 'hong@nova.com'", String.class);
-        assertThat(savedGender).isEqualTo("M");
+        var row = jdbcTemplate.queryForMap("select gender, password from member where email = 'hong@nova.com'");
+        assertThat(row.get("gender")).isEqualTo("M");
+        assertThat((String) row.get("password")).startsWith("{bcrypt}");
     }
 
     @Test
-    @DisplayName("등록 실패: 입력값 검증 → 400 + fieldErrors")
-    void createInvalid() throws Exception {
-        createMember("not-email", "")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.error.code").value("C001"))
-                .andExpect(jsonPath("$.error.fieldErrors.length()").value(2));
-    }
-
-    @Test
-    @DisplayName("등록 실패: 없는 공통코드 값 → 400")
-    void createInvalidEnum() throws Exception {
+    @DisplayName("회원가입 실패: 입력값 검증 → 400 + fieldErrors (이메일·이름·비밀번호)")
+    void signUpInvalid() throws Exception {
         mockMvc.perform(post("/api/v1/members")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"a@nova.com\",\"name\":\"홍\",\"gender\":\"UNKNOWN\"}"))
+                        .content("{\"email\":\"not-email\",\"password\":\"short\",\"name\":\"\",\"gender\":\"MALE\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("C001"))
+                .andExpect(jsonPath("$.error.fieldErrors.length()").value(3));
+    }
+
+    @Test
+    @DisplayName("회원가입 실패: 없는 공통코드 값 → 400")
+    void signUpInvalidEnum() throws Exception {
+        mockMvc.perform(post("/api/v1/members")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"a@nova.com\",\"password\":\"password1234!\",\"name\":\"홍\",\"gender\":\"UNKNOWN\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("C004"));
     }
 
     @Test
-    @DisplayName("등록 실패: 이메일 중복 → 409 + M002")
-    void createDuplicate() throws Exception {
-        createMember("dup@nova.com", "홍길동");
+    @DisplayName("회원가입 실패: 이메일 중복 → 409 + M002")
+    void signUpDuplicate() throws Exception {
+        signUp("dup@nova.com", "홍길동");
 
-        createMember("dup@nova.com", "김길동")
+        signUp("dup@nova.com", "김길동")
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error.code").value("M002"));
     }
 
     @Test
-    @DisplayName("단건 조회 성공")
+    @DisplayName("단건 조회 성공 (ADMIN)")
     void getOne() throws Exception {
-        long id = createAndGetId("get@nova.com", "홍길동");
+        String uuid = signUpAndGetUuid("get@nova.com", "홍길동");
 
-        mockMvc.perform(get("/api/v1/members/{id}", id))
+        mockMvc.perform(get("/api/v1/members/{uuid}", uuid).with(admin()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data.id").value(id));
+                .andExpect(jsonPath("$.data.uuid").value(uuid));
     }
 
     @Test
     @DisplayName("단건 조회 실패: 없는 회원 → 404 + M001")
     void getNotFound() throws Exception {
-        mockMvc.perform(get("/api/v1/members/{id}", 999_999))
+        mockMvc.perform(get("/api/v1/members/{uuid}", "11111111-1111-1111-1111-111111111111").with(admin()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("M001"));
     }
 
     @Test
-    @DisplayName("단건 조회 실패: id 가 0 이하 → 400")
-    void getInvalidId() throws Exception {
-        mockMvc.perform(get("/api/v1/members/{id}", 0))
+    @DisplayName("단건 조회 실패: UUID 형식이 아님 → 400 + C002")
+    void getInvalidUuid() throws Exception {
+        mockMvc.perform(get("/api/v1/members/{uuid}", "123").with(admin()))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error.code").value("C001"));
+                .andExpect(jsonPath("$.error.code").value("C002"));
     }
 
     @Test
     @DisplayName("목록 조회: 키워드 검색 + 페이징 (page 는 1부터)")
     void search() throws Exception {
-        createMember("a@nova.com", "홍길동");
-        createMember("b@nova.com", "홍길순");
-        createMember("c@nova.com", "김철수");
+        signUp("a@nova.com", "홍길동");
+        signUp("b@nova.com", "홍길순");
+        signUp("c@nova.com", "김철수");
 
-        mockMvc.perform(get("/api/v1/members")
+        mockMvc.perform(get("/api/v1/members").with(admin())
                         .param("keyword", "홍길")
                         .param("page", "1")
                         .param("size", "1"))
@@ -148,36 +162,40 @@ class MemberControllerTest {
     @Test
     @DisplayName("목록 조회 실패: size 100 초과 → 400")
     void searchInvalidSize() throws Exception {
-        mockMvc.perform(get("/api/v1/members").param("size", "101"))
+        mockMvc.perform(get("/api/v1/members").with(admin()).param("size", "101"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.fieldErrors[0].field").value("size"));
     }
 
     @Test
-    @DisplayName("수정 성공")
+    @DisplayName("수정 성공: 수정자(updatedBy)에 로그인한 관리자 UUID 가 기록된다")
     void update() throws Exception {
-        long id = createAndGetId("upd@nova.com", "홍길동");
-        MemberUpdateRequest request = new MemberUpdateRequest("김길동", Gender.FEMALE, MemberStatus.INACTIVE);
+        String uuid = signUpAndGetUuid("upd@nova.com", "홍길동");
+        MemberUpdateRequest request =
+                new MemberUpdateRequest("김길동", Gender.FEMALE, MemberStatus.INACTIVE, MemberRole.ADMIN);
 
-        mockMvc.perform(put("/api/v1/members/{id}", id)
+        mockMvc.perform(put("/api/v1/members/{uuid}", uuid).with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.name").value("김길동"))
                 .andExpect(jsonPath("$.data.gender").value("FEMALE"))
-                .andExpect(jsonPath("$.data.status").value("INACTIVE"));
+                .andExpect(jsonPath("$.data.status").value("INACTIVE"))
+                .andExpect(jsonPath("$.data.role").value("ADMIN"))
+                .andExpect(jsonPath("$.data.createdBy").doesNotExist())   // 회원가입은 비로그인이라 null
+                .andExpect(jsonPath("$.data.updatedBy").value(ADMIN_UUID));
     }
 
     @Test
     @DisplayName("삭제 성공 후 조회하면 404")
     void deleteMember() throws Exception {
-        long id = createAndGetId("del@nova.com", "홍길동");
+        String uuid = signUpAndGetUuid("del@nova.com", "홍길동");
 
-        mockMvc.perform(delete("/api/v1/members/{id}", id))
+        mockMvc.perform(delete("/api/v1/members/{uuid}", uuid).with(admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        mockMvc.perform(get("/api/v1/members/{id}", id))
+        mockMvc.perform(get("/api/v1/members/{uuid}", uuid).with(admin()))
                 .andExpect(status().isNotFound());
     }
 }

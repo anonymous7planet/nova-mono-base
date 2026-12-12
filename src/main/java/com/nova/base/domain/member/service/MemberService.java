@@ -14,8 +14,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -25,18 +28,19 @@ public class MemberService {
     private static final Sort DEFAULT_SORT = Sort.by(Sort.Direction.DESC, "id");
 
     private final MemberRepository memberRepository;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional
     public MemberResponse create(MemberCreateRequest request) {
         if (memberRepository.existsByEmail(request.email())) {
             throw new DuplicateException(MemberErrorCode.DUPLICATE_EMAIL);
         }
-        Member saved = memberRepository.save(request.toEntity());
+        Member saved = memberRepository.save(request.toEntity(passwordEncoder.encode(request.password())));
         return MemberResponse.from(saved);
     }
 
-    public MemberResponse get(Long id) {
-        return MemberResponse.from(findMember(id));
+    public MemberResponse get(UUID uuid) {
+        return MemberResponse.from(findMember(uuid));
     }
 
     public PageResponse<MemberResponse> search(MemberSearchRequest request) {
@@ -49,19 +53,22 @@ public class MemberService {
     }
 
     @Transactional
-    public MemberResponse update(Long id, MemberUpdateRequest request) {
-        Member member = findMember(id);
-        member.update(request.name(), request.gender(), request.status());
+    public MemberResponse update(UUID uuid, MemberUpdateRequest request) {
+        Member member = findMember(uuid);
+        member.update(request.name(), request.gender(), request.status(), request.role());
+        // 수정일시·수정자는 DB 반영(flush) 시점에 채워지므로, 응답 전에 반영한다
+        memberRepository.flush();
         return MemberResponse.from(member);
     }
 
     @Transactional
-    public void delete(Long id) {
-        memberRepository.delete(findMember(id));
+    public void delete(UUID uuid) {
+        memberRepository.delete(findMember(uuid));
     }
 
-    private Member findMember(Long id) {
-        return memberRepository.findById(id)
+    /** 외부 ID(UUID) 로 회원 조회. 없으면 NotFoundException(M001) */
+    public Member findMember(UUID uuid) {
+        return memberRepository.findByUuid(uuid)
                 .orElseThrow(() -> new NotFoundException(MemberErrorCode.MEMBER_NOT_FOUND));
     }
 }

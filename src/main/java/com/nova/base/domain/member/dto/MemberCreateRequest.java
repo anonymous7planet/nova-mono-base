@@ -16,6 +16,11 @@ public record MemberCreateRequest(
         @Size(max = 100, message = "이메일은 100자 이하여야 합니다.")
         String email,
 
+        @Schema(description = "비밀번호 (8~64자)", example = "password1234!")
+        @NotBlank(message = "비밀번호는 필수입니다.")
+        @Size(min = 8, max = 64, message = "비밀번호는 8~64자여야 합니다.")
+        String password,
+
         @Schema(description = "이름", example = "홍길동")
         @NotBlank(message = "이름은 필수입니다.")
         @Size(max = 50, message = "이름은 50자 이하여야 합니다.")
@@ -25,9 +30,11 @@ public record MemberCreateRequest(
         @NotNull(message = "성별은 필수입니다.")
         Gender gender
 ) {
-    public Member toEntity() {
+    /** @param encodedPassword 암호화된 비밀번호 */
+    public Member toEntity(String encodedPassword) {
         return Member.builder()
                 .email(email)
+                .password(encodedPassword)
                 .name(name)
                 .gender(gender)
                 .build();

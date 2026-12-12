@@ -6,8 +6,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -44,6 +46,41 @@ class SecurityConfigTest {
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.error.code").value("C005"))
                 .andExpect(jsonPath("$.error.traceId").exists());
+    }
+
+    @Test
+    @DisplayName("공통코드 조회는 인증 없이 가능")
+    void commonCodesPublic() throws Exception {
+        mockMvc.perform(get("/api/v1/common-codes"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("토큰 없이 보호된 API → 401 C005 + WWW-Authenticate: Bearer")
+    void noToken() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/me"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer"))
+                .andExpect(jsonPath("$.error.code").value("C005"));
+    }
+
+    @Test
+    @DisplayName("위조된 토큰 → 401 C011")
+    void invalidToken() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer this.is.not-a-valid-token"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer error=\"invalid_token\""))
+                .andExpect(jsonPath("$.error.code").value("C011"));
+    }
+
+    @Test
+    @DisplayName("USER 권한으로 관리자 API(회원 목록) → 403 C006")
+    void forbiddenForUser() throws Exception {
+        mockMvc.perform(get("/api/v1/members")
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("C006"));
     }
 
     @Test

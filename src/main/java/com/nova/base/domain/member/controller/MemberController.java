@@ -10,7 +10,6 @@ import com.nova.base.global.common.response.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
@@ -24,7 +23,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-@Tag(name = "회원", description = "회원 CRUD 예시 API")
+import java.util.UUID;
+
+@Tag(name = "회원", description = "회원 CRUD 예시 API (회원가입은 누구나, 나머지는 ADMIN)")
 @RestController
 @RequestMapping("/api/v1/members")
 @RequiredArgsConstructor
@@ -32,7 +33,7 @@ public class MemberController {
 
     private final MemberService memberService;
 
-    @Operation(summary = "회원 등록")
+    @Operation(summary = "회원 등록 (회원가입)", description = "인증 없이 호출 가능. 권한은 USER 로 생성")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiResponse<MemberResponse> create(@RequestBody @Valid MemberCreateRequest request) {
@@ -40,9 +41,9 @@ public class MemberController {
     }
 
     @Operation(summary = "회원 단건 조회")
-    @GetMapping("/{id}")
-    public ApiResponse<MemberResponse> get(@PathVariable @Positive Long id) {
-        return ApiResponse.ok(memberService.get(id));
+    @GetMapping("/{uuid}")
+    public ApiResponse<MemberResponse> get(@PathVariable UUID uuid) {
+        return ApiResponse.ok(memberService.get(uuid));
     }
 
     @Operation(summary = "회원 목록 조회", description = "page 는 1부터 시작. keyword 로 이름/이메일 검색")
@@ -52,16 +53,16 @@ public class MemberController {
     }
 
     @Operation(summary = "회원 수정")
-    @PutMapping("/{id}")
-    public ApiResponse<MemberResponse> update(@PathVariable @Positive Long id,
+    @PutMapping("/{uuid}")
+    public ApiResponse<MemberResponse> update(@PathVariable UUID uuid,
                                               @RequestBody @Valid MemberUpdateRequest request) {
-        return ApiResponse.ok(memberService.update(id, request));
+        return ApiResponse.ok(memberService.update(uuid, request));
     }
 
     @Operation(summary = "회원 삭제")
-    @DeleteMapping("/{id}")
-    public ApiResponse<Void> delete(@PathVariable @Positive Long id) {
-        memberService.delete(id);
+    @DeleteMapping("/{uuid}")
+    public ApiResponse<Void> delete(@PathVariable UUID uuid) {
+        memberService.delete(uuid);
         return ApiResponse.ok();
     }
 }

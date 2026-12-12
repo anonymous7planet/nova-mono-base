@@ -8,6 +8,7 @@ import com.nova.base.domain.member.entity.Member;
 import com.nova.base.domain.member.exception.MemberErrorCode;
 import com.nova.base.domain.member.repository.MemberRepository;
 import com.nova.base.domain.member.type.Gender;
+import com.nova.base.domain.member.type.MemberRole;
 import com.nova.base.domain.member.type.MemberStatus;
 import com.nova.base.global.common.response.PageResponse;
 import com.nova.base.global.exception.BusinessException;
@@ -23,10 +24,12 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -45,11 +48,15 @@ class MemberServiceTest {
     @Mock
     private MemberRepository memberRepository;
 
+    @Mock
+    private PasswordEncoder passwordEncoder;
+
     @InjectMocks
     private MemberService memberService;
 
     private static Member member(Long id) {
-        Member member = Member.builder().email("hong@nova.com").name("홍길동").gender(Gender.MALE).build();
+        Member member = Member.builder()
+                .email("hong@nova.com").password("{bcrypt}encoded").name("홍길동").gender(Gender.MALE).build();
         ReflectionTestUtils.setField(member, "id", id);
         return member;
     }
@@ -59,22 +66,28 @@ class MemberServiceTest {
     class Create {
 
         @Test
-        @DisplayName("성공: 저장 후 응답 반환, 상태는 ACTIVE")
+        @DisplayName("성공: 비밀번호는 암호화해서 저장, 상태 ACTIVE·권한 USER")
         void success() {
-            MemberCreateRequest request = new MemberCreateRequest("hong@nova.com", "홍길동", Gender.MALE);
+            MemberCreateRequest request =
+                    new MemberCreateRequest("hong@nova.com", "password1234!", "홍길동", Gender.MALE);
             given(memberRepository.existsByEmail("hong@nova.com")).willReturn(false);
-            given(memberRepository.save(any(Member.class))).willReturn(member(1L));
+            given(passwordEncoder.encode("password1234!")).willReturn("{bcrypt}encoded");
+            given(memberRepository.save(any(Member.class))).willAnswer(invocation -> invocation.getArgument(0));
 
             MemberResponse response = memberService.create(request);
 
-            assertThat(response.id()).isEqualTo(1L);
+            assertThat(response.uuid()).isNotNull();
             assertThat(response.status()).isEqualTo(MemberStatus.ACTIVE);
+            assertThat(response.role()).isEqualTo(MemberRole.USER);
+            then(memberRepository).should().save(org.mockito.ArgumentMatchers.argThat(
+                    m -> m.getPassword().equals("{bcrypt}encoded")));
         }
 
         @Test
         @DisplayName("실패: 이메일 중복이면 DuplicateException(M002)")
         void duplicateEmail() {
-            MemberCreateRequest request = new MemberCreateRequest("hong@nova.com", "홍길동", Gender.MALE);
+            MemberCreateRequest request =
+                    new MemberCreateRequest("hong@nova.com", "password1234!", "홍길동", Gender.MALE);
             given(memberRepository.existsByEmail("hong@nova.com")).willReturn(true);
 
             assertThatThrownBy(() -> memberService.create(request))
@@ -92,17 +105,19 @@ class MemberServiceTest {
         @Test
         @DisplayName("성공")
         void success() {
-            given(memberRepository.findById(1L)).willReturn(Optional.of(member(1L)));
+            Member member = member(1L);
+            given(memberRepository.findByUuid(member.getUuid())).willReturn(Optional.of(member));
 
-            assertThat(memberService.get(1L).email()).isEqualTo("hong@nova.com");
+            assertThat(memberService.get(member.getUuid()).email()).isEqualTo("hong@nova.com");
         }
 
         @Test
         @DisplayName("실패: 없으면 NotFoundException(M001)")
         void notFound() {
-            given(memberRepository.findById(99L)).willReturn(Optional.empty());
+            UUID unknown = UUID.randomUUID();
+            given(memberRepository.findByUuid(unknown)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> memberService.get(99L))
+            assertThatThrownBy(() -> memberService.get(unknown))
                     .isInstanceOf(NotFoundException.class)
                     .extracting(e -> ((BusinessException) e).getErrorCode())
                     .isEqualTo(MemberErrorCode.MEMBER_NOT_FOUND);
@@ -138,14 +153,15 @@ class MemberServiceTest {
     }
 
     @Test
-    @DisplayName("회원 수정: 이름·성별·상태가 바뀐다")
+    @DisplayName("회원 수정: 이름·성별·상태·권한이 바뀐다")
     void update() {
         Member member = member(1L);
-        given(memberRepository.findById(1L)).willReturn(Optional.of(member));
+        given(memberRepository.findByUuid(member.getUuid())).willReturn(Optional.of(member));
 
-        MemberResponse response = memberService.update(1L,
-                new MemberUpdateRequest("김길동", Gender.FEMALE, MemberStatus.INACTIVE));
+        MemberResponse response = memberService.update(member.getUuid(),
+                new MemberUpdateRequest("김길동", Gender.FEMALE, MemberStatus.INACTIVE, MemberRole.ADMIN));
 
+        assertThat(response.role()).isEqualTo(MemberRole.ADMIN);
         assertThat(response.name()).isEqualTo("김길동");
         assertThat(response.gender()).isEqualTo(Gender.FEMALE);
         assertThat(response.status()).isEqualTo(MemberStatus.INACTIVE);
@@ -155,9 +171,9 @@ class MemberServiceTest {
     @DisplayName("회원 삭제: 조회 후 삭제 호출")
     void delete() {
         Member member = member(1L);
-        given(memberRepository.findById(1L)).willReturn(Optional.of(member));
+        given(memberRepository.findByUuid(member.getUuid())).willReturn(Optional.of(member));
 
-        memberService.delete(1L);
+        memberService.delete(member.getUuid());
 
         then(memberRepository).should().delete(member);
     }

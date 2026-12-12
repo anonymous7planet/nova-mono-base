@@ -9,7 +9,7 @@
 | DB | 로컬: H2(MySQL 모드) / dev·prod: MySQL |
 | DB 이력 관리 | Flyway (`src/main/resources/db/migration`) |
 | API 문서 | Swagger UI (springdoc) |
-| 보안 | Spring Security 기본 틀 (STATELESS, 401/403 공통 응답) |
+| 보안 | Spring Security + JWT (OAuth2 Resource Server 표준), Refresh Token Rotation |
 
 ## 1. 실행
 
@@ -42,21 +42,68 @@ com.nova.base
 │  ├─ common
 │  │  ├─ response              # ApiResponse(공통 응답), ErrorResponse, PageResponse
 │  │  ├─ request               # PageRequestDto(페이징), SearchRequestDto(페이징+검색어)
-│  │  ├─ entity                # BaseTimeEntity(생성·수정일시 자동)
+│  │  ├─ entity                # BaseTimeEntity(생성·수정일시), BaseEntity(+등록자·수정자)
 │  │  └─ code                  # CommonCode(공통코드 enum 규약), 자동 등록·조회 API
 │  ├─ exception                # ErrorCode, BusinessException 과 하위 예외, GlobalExceptionHandler
-│  ├─ security                 # SecurityConfig, 401/403 응답 처리
+│  ├─ security                 # SecurityConfig, 401/403 응답 처리, SecurityUtils
+│  │  └─ jwt                   # JwtConfig(발급·검증 설정), JwtTokenProvider(Access Token 발급)
 │  ├─ filter                   # TraceIdFilter(요청 추적 번호 + 접근 로그)
 │  ├─ config                   # JPA, Swagger, CORS 설정
 │  └─ util                     # DateTimeUtils, MaskingUtils
 └─ domain
+   ├─ auth                     # 로그인·토큰 재발급·로그아웃, RefreshToken
    └─ member                   # CRUD 예시 도메인 (새 도메인을 만들 때 이 구조를 복사)
       ├─ controller / service / repository / entity / dto
       ├─ type                  # 도메인 공통코드 enum (Gender, MemberStatus)
-      └─ exception             # 도메인 에러 코드 (MemberErrorCode)
+      ├─ exception             # 도메인 에러 코드 (MemberErrorCode)
+      └─ init                  # 시작 시 관리자 계정 생성 (ADMIN_EMAIL/ADMIN_PASSWORD)
 ```
 
-## 3. 공통 규칙
+### 환경변수
+
+| 이름 | 설명 | 필수 |
+|---|---|---|
+| `JWT_SECRET` | JWT 서명 키 (Base64, 32바이트 이상). 생성: `openssl rand -base64 32` | prod 필수 (local 은 비우면 임시 키) |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | 시작 시 관리자 계정 생성 (이미 있으면 건너뜀) | 선택 |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | MySQL 접속 정보 | dev/prod |
+
+IntelliJ: Run/Debug Configurations → `NovaBaseApplication` → **Environment variables** 에 입력
+
+## 3. 인증 (JWT)
+
+> 비유: **Access Token** = 짧게 쓰는 출입증(30분), **Refresh Token** = 출입증 재발급용 열쇠(14일, 한 번 쓰면 새 열쇠로 교체)
+
+```
+1. POST /api/v1/members        회원가입 (인증 불필요)
+2. POST /api/v1/auth/login     → accessToken, refreshToken
+3. 이후 요청 헤더              Authorization: Bearer {accessToken}
+4. 만료되면 POST /api/v1/auth/refresh  {refreshToken} → 새 토큰 쌍 (기존 refreshToken 폐기)
+5. POST /api/v1/auth/logout    {refreshToken} → 폐기
+```
+
+| URL | 권한 |
+|---|---|
+| `POST /api/v1/members`, `/auth/login`, `/auth/refresh`, `GET /api/v1/common-codes/**` | 누구나 |
+| `/api/v1/auth/me`, `/auth/logout` | 로그인 |
+| `/api/v1/members/**` (가입 제외) | ADMIN |
+
+- 토큰 검증 필터는 스프링 표준 `BearerTokenAuthenticationFilter` 를 사용 (직접 만든 필터 없음)
+- JWT `sub` = 회원 **UUID** (내부 PK 는 노출하지 않음), `roles` = 권한
+- Refresh Token 은 DB 에 **SHA-256 해시**만 저장
+- Swagger: 오른쪽 위 **Authorize** 에 accessToken 입력
+
+| 에러 코드 | 의미 |
+|---|---|
+| C005 / C011 | 토큰 없음 / 토큰 위조·만료 (401) |
+| C006 | 권한 없음 (403) |
+| A001 ~ A004 | 로그인 실패, Refresh Token 무효·만료, 비활성 회원 |
+
+## 4. 공통 규칙
+
+### 엔티티 / ID
+- 회원 PK: 내부 `id`(BIGINT 자동 증가, 조인 전용) + 외부 `uuid`(API·토큰에 사용)
+- `BaseEntity` 를 상속하면 `createdAt/updatedAt/createdBy/updatedBy` 자동 입력 (등록자 = 로그인 회원 UUID)
+
 
 ### 공통 응답
 ```json
@@ -98,7 +145,7 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 - 모든 요청에 추적 번호가 붙어 로그(`[traceId]`)와 응답 헤더 `X-Trace-Id` 에 나옵니다.
 - 에러 응답의 `traceId` 로 서버 로그를 바로 찾을 수 있습니다.
 
-## 4. 테스트
+## 5. 테스트
 
 ```bash
 ./gradlew test
@@ -112,16 +159,18 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 
 | 테스트 | 종류 |
 |---|---|
-| `MemberServiceTest` | 단위 테스트 (Mockito, DB 없음) |
+| `MemberServiceTest`, `AuthServiceTest` | 단위 테스트 (Mockito, DB 없음) |
+| `AuthControllerTest` | 인증 흐름 통합 테스트 (실제 JWT 발급·검증) |
+| `JwtTokenProviderTest` | 토큰 만료·발급자·서명 검증 |
 | `MemberControllerTest` | 통합 테스트 (H2 + MockMvc) |
 | `GlobalExceptionHandlerTest` | 예외 → 공통 응답 변환 |
 | `SecurityConfigTest` | 접근 허용/차단, CORS |
 | `PageRequestDtoTest`, `CommonCodeTest`, `TraceIdFilterTest`, `*UtilsTest` | 공통 기능 단위 테스트 |
 
-## 5. 새 프로젝트로 가져다 쓰기
+## 6. 새 프로젝트로 가져다 쓰기
 
 1. 이 저장소를 복사
 2. `settings.gradle.kts` 의 `rootProject.name`, `build.gradle.kts` 의 `group` 변경
 3. 패키지 `com.nova.base` 이름 변경 (IntelliJ: 패키지 우클릭 → Refactor → Rename)
 4. `domain/member` 를 참고해 도메인 추가 (필요 없으면 삭제 + Flyway SQL 정리)
-5. 인증 추가 시 `SecurityConfig` 의 `PUBLIC_URLS` 에서 `/api/v1/**` 제거
+5. URL 권한은 `SecurityConfig` 의 `PUBLIC_*_URLS` 와 `authorizeHttpRequests` 에서 조정

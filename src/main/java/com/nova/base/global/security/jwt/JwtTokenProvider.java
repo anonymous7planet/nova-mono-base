@@ -1,0 +1,54 @@
+package com.nova.base.global.security.jwt;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.stereotype.Component;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Access Token(JWT) 발급기.
+ * <pre>
+ * sub   : 회원 외부 ID (UUID). 내부 PK 는 토큰에 넣지 않는다
+ * email : 이메일
+ * roles : 권한 목록 (예: ["USER"])
+ * </pre>
+ */
+@Component
+@RequiredArgsConstructor
+public class JwtTokenProvider {
+
+    public static final String EMAIL_CLAIM = "email";
+
+    private final JwtEncoder jwtEncoder;
+    private final JwtProperties properties;
+    private final Clock clock;
+
+    public String createAccessToken(String subject, String email, Collection<String> roles) {
+        Instant now = clock.instant();
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .id(UUID.randomUUID().toString())
+                .issuer(properties.issuer())
+                .subject(subject)
+                .issuedAt(now)
+                .expiresAt(now.plus(properties.accessTokenTtl()))
+                .claim(EMAIL_CLAIM, email)
+                .claim(JwtConfig.ROLES_CLAIM, List.copyOf(roles))
+                .build();
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
+    }
+
+    /** Access Token 유효시간(초) */
+    public long accessTokenTtlSeconds() {
+        return properties.accessTokenTtl().toSeconds();
+    }
+}
