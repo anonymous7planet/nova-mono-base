@@ -1,6 +1,6 @@
 package com.nova.base.global.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.nova.base.global.common.response.ApiResponse;
 import com.nova.base.global.common.response.ErrorResponse;
 import com.nova.base.global.exception.ErrorCode;
@@ -20,12 +20,12 @@ import java.nio.charset.StandardCharsets;
 @RequiredArgsConstructor
 public class SecurityErrorResponder {
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
     public void write(HttpServletResponse response, ErrorCode errorCode) throws IOException {
         response.setStatus(errorCode.getStatus().value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        objectMapper.writeValue(response.getWriter(), ApiResponse.fail(ErrorResponse.of(errorCode)));
+        jsonMapper.writeValue(response.getWriter(), ApiResponse.fail(ErrorResponse.of(errorCode)));
     }
 }

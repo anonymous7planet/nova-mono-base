@@ -1,6 +1,6 @@
 package com.nova.base.domain.member.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.nova.base.domain.member.dto.MemberCreateRequest;
 import com.nova.base.domain.member.dto.MemberUpdateRequest;
 import com.nova.base.domain.member.type.Gender;
@@ -8,7 +8,7 @@ import com.nova.base.domain.member.type.MemberStatus;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -38,7 +38,7 @@ class MemberControllerTest {
     private MockMvc mockMvc;
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper jsonMapper;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -46,12 +46,12 @@ class MemberControllerTest {
     private ResultActions createMember(String email, String name) throws Exception {
         return mockMvc.perform(post("/api/v1/members")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new MemberCreateRequest(email, name, Gender.MALE))));
+                .content(jsonMapper.writeValueAsString(new MemberCreateRequest(email, name, Gender.MALE))));
     }
 
     private long createAndGetId(String email, String name) throws Exception {
         String body = createMember(email, name).andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(body).path("data").path("id").asLong();
+        return jsonMapper.readTree(body).path("data").path("id").asLong();
     }
 
     @Test
@@ -161,7 +161,7 @@ class MemberControllerTest {
 
         mockMvc.perform(put("/api/v1/members/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request)))
+                        .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.name").value("김길동"))
                 .andExpect(jsonPath("$.data.gender").value("FEMALE"))

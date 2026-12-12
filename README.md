@@ -4,7 +4,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 언어 / 프레임워크 | Java 21 / Spring Boot 3.5 |
+| 언어 / 프레임워크 | Java 21 / Spring Boot 4.2 |
 | 빌드 | Gradle (Kotlin DSL) + Wrapper |
 | DB | 로컬: H2(MySQL 모드) / dev·prod: MySQL |
 | DB 이력 관리 | Flyway (`src/main/resources/db/migration`) |
