@@ -1,0 +1,22 @@
+# 로컬 MySQL 실행: docker compose up -d
+# 사전 준비: .env.example 을 .env 로 복사하고 비밀번호를 채우세요.
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: nova-mysql
+    environment:
+      MYSQL_DATABASE: nova
+      MYSQL_USER: ${DB_USERNAME:-nova}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 를 .env 에 설정하세요}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD 를 .env 에 설정하세요}
+      TZ: Asia/Seoul
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - nova-mysql-data:/var/lib/mysql
+
+volumes:
+  nova-mysql-data:

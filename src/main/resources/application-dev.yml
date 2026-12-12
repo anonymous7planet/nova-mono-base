@@ -1,0 +1,11 @@
+# 개발 서버: MySQL (접속 정보는 환경변수로 주입)
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/nova?serverTimezone=Asia/Seoul&characterEncoding=UTF-8}
+    username: ${DB_USERNAME:nova}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+logging:
+  level:
+    com.nova: debug
