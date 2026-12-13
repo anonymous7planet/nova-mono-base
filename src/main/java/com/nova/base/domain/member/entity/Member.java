@@ -90,6 +90,11 @@ public class Member extends BaseEntity {
         this.role = role;
     }
 
+    /** 비밀번호 변경 (암호화된 값만 받는다) */
+    public void changePassword(String encodedPassword) {
+        this.password = encodedPassword;
+    }
+
     /** now 기준으로 로그인이 잠겨 있는지 */
     public boolean isLoginLocked(LocalDateTime now) {
         return lockedUntil != null && lockedUntil.isAfter(now);

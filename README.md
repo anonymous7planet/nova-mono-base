@@ -105,10 +105,16 @@ openssl rsa -pubout -in secrets/jwt-private.pem -out secrets/jwt-public.pem     
 5. POST /api/v1/auth/logout    {refreshToken} → 폐기
 ```
 
+| 내 계정 API (로그인 필요) | 설명 |
+|---|---|
+| `GET /api/v1/auth/me` | 내 정보 |
+| `PATCH /api/v1/auth/me/password` `{currentPassword, newPassword}` | 비밀번호 변경. 모든 기기의 Refresh Token 폐기 → 다시 로그인 |
+| `DELETE /api/v1/auth/me` `{password}` | 회원 탈퇴 (비밀번호로 본인 확인) |
+
 | URL | 권한 |
 |---|---|
 | `POST /api/v1/members`, `/auth/login`, `/auth/refresh`, `GET /api/v1/common-codes/**`, `/.well-known/jwks.json` | 누구나 |
-| `/api/v1/auth/me`, `/auth/logout` | 로그인 |
+| `/api/v1/auth/me/**`, `/auth/logout` | 로그인 |
 | `/api/v1/members/**` (가입 제외) | ADMIN |
 
 - 서명: **RS256** — 개인키(도장)로 서명, 공개키(대조표)로 검증. 공개키는 누구에게 줘도 안전
@@ -135,7 +141,7 @@ spring:
 |---|---|
 | C005 / C011 | 토큰 없음 / 토큰 위조·만료 (401) |
 | C006 | 권한 없음 (403) |
-| A001 ~ A005 | 로그인 실패, Refresh Token 무효·만료, 비활성 회원, 로그인 잠금 |
+| A001 ~ A007 | 로그인 실패, Refresh Token 무효·만료, 비활성 회원, 로그인 잠금, 현재 비밀번호 불일치, 같은 비밀번호 |
 
 ## 4. 공통 규칙
 

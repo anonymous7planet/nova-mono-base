@@ -1,7 +1,9 @@
 package com.nova.base.domain.auth.controller;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -21,6 +23,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -118,6 +121,86 @@ class AuthControllerTest {
         mockMvc.perform(post("/api/v1/members/{uuid}/unlock", uuid)
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden());
+    }
+
+    private ResultActions sendJson(MockHttpServletRequestBuilder request, Object body, String accessToken)
+            throws Exception {
+        return mockMvc.perform(request.contentType(MediaType.APPLICATION_JSON)
+                .content(jsonMapper.writeValueAsString(body))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken));
+    }
+
+    @Test
+    @DisplayName("비밀번호 변경: 예전 Refresh Token 폐기, 새 비밀번호로만 로그인")
+    void changePassword() throws Exception {
+        JsonNode tokens = login();
+        String newPassword = "newPassword5678!";
+
+        sendJson(
+                        patch("/api/v1/auth/me/password"),
+                        Map.of("currentPassword", PASSWORD, "newPassword", newPassword),
+                        tokens.path("accessToken").asText())
+                .andExpect(status().isOk());
+
+        postJson(
+                        "/api/v1/auth/refresh",
+                        Map.of("refreshToken", tokens.path("refreshToken").asText()),
+                        null)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("A002"));
+        postJson("/api/v1/auth/login", Map.of("email", EMAIL, "password", PASSWORD), null)
+                .andExpect(status().isUnauthorized());
+        postJson("/api/v1/auth/login", Map.of("email", EMAIL, "password", newPassword), null)
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("비밀번호 변경: 현재 비밀번호 틀림 400 A006, 새 비밀번호 너무 짧음 400 C001")
+    void changePasswordInvalid() throws Exception {
+        String accessToken = login().path("accessToken").asText();
+
+        sendJson(
+                        patch("/api/v1/auth/me/password"),
+                        Map.of("currentPassword", "wrong-password", "newPassword", "newPassword5678!"),
+                        accessToken)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("A006"));
+        sendJson(
+                        patch("/api/v1/auth/me/password"),
+                        Map.of("currentPassword", PASSWORD, "newPassword", "short"),
+                        accessToken)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("C001"));
+    }
+
+    @Test
+    @DisplayName("회원 탈퇴: 이후 로그인 불가(A001), 토큰 재발급 불가(A002)")
+    void withdraw() throws Exception {
+        JsonNode tokens = login();
+
+        sendJson(
+                        delete("/api/v1/auth/me"),
+                        Map.of("password", PASSWORD),
+                        tokens.path("accessToken").asText())
+                .andExpect(status().isOk());
+
+        postJson("/api/v1/auth/login", Map.of("email", EMAIL, "password", PASSWORD), null)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("A001"));
+        postJson(
+                        "/api/v1/auth/refresh",
+                        Map.of("refreshToken", tokens.path("refreshToken").asText()),
+                        null)
+                .andExpect(jsonPath("$.error.code").value("A002"));
+    }
+
+    @Test
+    @DisplayName("회원 탈퇴: 로그인하지 않으면 401")
+    void withdrawRequiresAuth() throws Exception {
+        mockMvc.perform(delete("/api/v1/auth/me")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"x\"}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

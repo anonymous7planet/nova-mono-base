@@ -1,14 +1,19 @@
 package com.nova.base.domain.auth.service;
 
 import com.nova.base.domain.auth.dto.LoginRequest;
+import com.nova.base.domain.auth.dto.PasswordChangeRequest;
 import com.nova.base.domain.auth.dto.TokenResponse;
+import com.nova.base.domain.auth.dto.WithdrawRequest;
 import com.nova.base.domain.auth.entity.RefreshToken;
 import com.nova.base.domain.auth.exception.AuthErrorCode;
 import com.nova.base.domain.auth.repository.RefreshTokenRepository;
 import com.nova.base.domain.member.entity.Member;
+import com.nova.base.domain.member.exception.MemberErrorCode;
 import com.nova.base.domain.member.repository.MemberRepository;
 import com.nova.base.global.exception.BusinessException;
 import com.nova.base.global.exception.ForbiddenException;
+import com.nova.base.global.exception.InvalidValueException;
+import com.nova.base.global.exception.NotFoundException;
 import com.nova.base.global.exception.UnauthorizedException;
 import com.nova.base.global.security.jwt.JwtProperties;
 import com.nova.base.global.security.jwt.JwtTokenProvider;
@@ -104,6 +109,41 @@ public class AuthService {
                         .map(m -> m.getUuid().equals(memberUuid))
                         .orElse(false))
                 .ifPresent(refreshTokenRepository::delete);
+    }
+
+    /**
+     * 비밀번호 변경. 성공하면 모든 Refresh Token 을 폐기해 다른 기기도 다시 로그인하게 한다.
+     * (이미 발급된 Access Token 은 만료 시각까지 유효)
+     */
+    public void changePassword(UUID memberUuid, PasswordChangeRequest request) {
+        Member member = findMember(memberUuid);
+        verifyPassword(member, request.currentPassword());
+        if (passwordEncoder.matches(request.newPassword(), member.getPassword())) {
+            throw new InvalidValueException(AuthErrorCode.SAME_PASSWORD);
+        }
+        member.changePassword(passwordEncoder.encode(request.newPassword()));
+        refreshTokenRepository.deleteAllByMemberId(member.getId());
+    }
+
+    /** 회원 탈퇴. 비밀번호로 본인 확인 후 회원과 Refresh Token 을 삭제한다. */
+    public void withdraw(UUID memberUuid, WithdrawRequest request) {
+        Member member = findMember(memberUuid);
+        verifyPassword(member, request.password());
+        refreshTokenRepository.deleteAllByMemberId(member.getId());
+        memberRepository.delete(member);
+        log.info("회원 탈퇴: member={}", member.getUuid());
+    }
+
+    private Member findMember(UUID memberUuid) {
+        return memberRepository
+                .findByUuid(memberUuid)
+                .orElseThrow(() -> new NotFoundException(MemberErrorCode.MEMBER_NOT_FOUND));
+    }
+
+    private void verifyPassword(Member member, String rawPassword) {
+        if (!passwordEncoder.matches(rawPassword, member.getPassword())) {
+            throw new InvalidValueException(AuthErrorCode.PASSWORD_MISMATCH);
+        }
     }
 
     private TokenResponse issueTokens(Member member) {

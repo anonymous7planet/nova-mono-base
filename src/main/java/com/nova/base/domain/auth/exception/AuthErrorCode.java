@@ -13,7 +13,9 @@ public enum AuthErrorCode implements ErrorCode {
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "A002", "유효하지 않은 리프레시 토큰입니다."),
     EXPIRED_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "A003", "만료된 리프레시 토큰입니다. 다시 로그인해 주세요."),
     INACTIVE_MEMBER(HttpStatus.FORBIDDEN, "A004", "비활성화된 회원입니다."),
-    LOGIN_LOCKED(HttpStatus.LOCKED, "A005", "로그인 실패가 너무 많아 잠시 잠겼습니다. 잠시 후 다시 시도해 주세요.");
+    LOGIN_LOCKED(HttpStatus.LOCKED, "A005", "로그인 실패가 너무 많아 잠시 잠겼습니다. 잠시 후 다시 시도해 주세요."),
+    PASSWORD_MISMATCH(HttpStatus.BAD_REQUEST, "A006", "현재 비밀번호가 올바르지 않습니다."),
+    SAME_PASSWORD(HttpStatus.BAD_REQUEST, "A007", "새 비밀번호가 현재 비밀번호와 같습니다.");
 
     private final HttpStatus status;
     private final String code;

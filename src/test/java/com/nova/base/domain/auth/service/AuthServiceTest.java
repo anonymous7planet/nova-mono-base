@@ -9,7 +9,9 @@ import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.never;
 
 import com.nova.base.domain.auth.dto.LoginRequest;
+import com.nova.base.domain.auth.dto.PasswordChangeRequest;
 import com.nova.base.domain.auth.dto.TokenResponse;
+import com.nova.base.domain.auth.dto.WithdrawRequest;
 import com.nova.base.domain.auth.entity.RefreshToken;
 import com.nova.base.domain.auth.exception.AuthErrorCode;
 import com.nova.base.domain.auth.repository.RefreshTokenRepository;
@@ -228,6 +230,82 @@ class AuthServiceTest {
     void invalidLockProperties() {
         assertThatThrownBy(() -> new LoginLockProperties(0, Duration.ofMinutes(1)))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Nested
+    @DisplayName("비밀번호 변경")
+    class ChangePassword {
+
+        @BeforeEach
+        void setUp() {
+            given(memberRepository.findByUuid(member.getUuid())).willReturn(Optional.of(member));
+        }
+
+        @Test
+        @DisplayName("성공: 새 비밀번호를 암호화해 저장하고 모든 Refresh Token 폐기")
+        void success() {
+            given(passwordEncoder.matches("old-pw", "{bcrypt}x")).willReturn(true);
+            given(passwordEncoder.matches("new-pw", "{bcrypt}x")).willReturn(false);
+            given(passwordEncoder.encode("new-pw")).willReturn("{bcrypt}new");
+
+            authService.changePassword(member.getUuid(), new PasswordChangeRequest("old-pw", "new-pw"));
+
+            assertThat(member.getPassword()).isEqualTo("{bcrypt}new");
+            then(refreshTokenRepository).should().deleteAllByMemberId(1L);
+        }
+
+        @Test
+        @DisplayName("실패: 현재 비밀번호가 틀림 → A006")
+        void wrongCurrent() {
+            given(passwordEncoder.matches("bad", "{bcrypt}x")).willReturn(false);
+
+            assertThatThrownBy(() ->
+                            authService.changePassword(member.getUuid(), new PasswordChangeRequest("bad", "new-pw")))
+                    .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(AuthErrorCode.PASSWORD_MISMATCH));
+            assertThat(member.getPassword()).isEqualTo("{bcrypt}x");
+        }
+
+        @Test
+        @DisplayName("실패: 새 비밀번호가 현재와 같음 → A007")
+        void samePassword() {
+            given(passwordEncoder.matches("same-pw", "{bcrypt}x")).willReturn(true);
+
+            assertThatThrownBy(() -> authService.changePassword(
+                            member.getUuid(), new PasswordChangeRequest("same-pw", "same-pw")))
+                    .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(AuthErrorCode.SAME_PASSWORD));
+            then(refreshTokenRepository).should(never()).deleteAllByMemberId(any());
+        }
+    }
+
+    @Nested
+    @DisplayName("회원 탈퇴")
+    class Withdraw {
+
+        @BeforeEach
+        void setUp() {
+            given(memberRepository.findByUuid(member.getUuid())).willReturn(Optional.of(member));
+        }
+
+        @Test
+        @DisplayName("성공: 비밀번호 확인 후 회원·Refresh Token 삭제")
+        void success() {
+            given(passwordEncoder.matches("pw", "{bcrypt}x")).willReturn(true);
+
+            authService.withdraw(member.getUuid(), new WithdrawRequest("pw"));
+
+            then(refreshTokenRepository).should().deleteAllByMemberId(1L);
+            then(memberRepository).should().delete(member);
+        }
+
+        @Test
+        @DisplayName("실패: 비밀번호가 틀리면 삭제하지 않음 → A006")
+        void wrongPassword() {
+            given(passwordEncoder.matches("bad", "{bcrypt}x")).willReturn(false);
+
+            assertThatThrownBy(() -> authService.withdraw(member.getUuid(), new WithdrawRequest("bad")))
+                    .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(AuthErrorCode.PASSWORD_MISMATCH));
+            then(memberRepository).should(never()).delete(any());
+        }
     }
 
     @Nested
