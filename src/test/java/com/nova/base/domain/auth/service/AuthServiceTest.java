@@ -68,7 +68,7 @@ class AuthServiceTest {
     void setUp() {
         JwtProperties props = new JwtProperties("nova", null, null, Duration.ofMinutes(30), Duration.ofDays(14));
         authService = new AuthService(memberRepository, refreshTokenRepository, passwordEncoder,
-                jwtTokenProvider, props, CLOCK);
+                jwtTokenProvider, props, new LoginLockProperties(3, Duration.ofMinutes(15)), CLOCK);
         member = Member.builder().email("hong@nova.com").password("{bcrypt}x").name("홍길동")
                 .gender(Gender.MALE).role(MemberRole.USER).build();
         ReflectionTestUtils.setField(member, "id", 1L);
@@ -136,6 +136,81 @@ class AuthServiceTest {
             assertThatThrownBy(() -> authService.login(new LoginRequest("hong@nova.com", "pw")))
                     .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(AuthErrorCode.INACTIVE_MEMBER));
         }
+    }
+
+    @Nested
+    @DisplayName("로그인 실패 잠금 (3회 실패 시 15분)")
+    class LoginLock {
+
+        private void failOnce() {
+            assertThatThrownBy(() -> authService.login(new LoginRequest("hong@nova.com", "bad")))
+                    .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(AuthErrorCode.INVALID_CREDENTIALS));
+        }
+
+        @BeforeEach
+        void setUp() {
+            given(memberRepository.findByEmail("hong@nova.com")).willReturn(Optional.of(member));
+        }
+
+        @Test
+        @DisplayName("실패할 때마다 횟수가 쌓이고, 3번째 실패에서 잠긴다")
+        void lockAfterMaxAttempts() {
+            given(passwordEncoder.matches("bad", "{bcrypt}x")).willReturn(false);
+
+            failOnce();
+            failOnce();
+            assertThat(member.getLoginFailCount()).isEqualTo(2);
+            assertThat(member.isLoginLocked(NOW_LDT)).isFalse();
+
+            failOnce();
+            assertThat(member.isLoginLocked(NOW_LDT)).isTrue();
+            assertThat(member.getLockedUntil()).isEqualTo(NOW_LDT.plusMinutes(15));
+            assertThat(member.getLoginFailCount()).isZero();
+        }
+
+        @Test
+        @DisplayName("잠긴 동안에는 비밀번호가 맞아도 423 A005, 비밀번호 확인도 하지 않음")
+        void lockedRejectsEvenCorrectPassword() {
+            member.recordLoginFailure(1, NOW_LDT.plusMinutes(15));
+
+            assertThatThrownBy(() -> authService.login(new LoginRequest("hong@nova.com", "pw")))
+                    .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(AuthErrorCode.LOGIN_LOCKED));
+            then(passwordEncoder).should(never()).matches(anyString(), anyString());
+        }
+
+        @Test
+        @DisplayName("잠금 시간이 지나면 다시 로그인할 수 있고, 성공하면 기록이 초기화된다")
+        void unlockAfterDuration() {
+            member.recordLoginFailure(1, NOW_LDT);   // 잠금 해제 시각 = 지금 → 이미 풀림
+            given(passwordEncoder.matches("pw", "{bcrypt}x")).willReturn(true);
+            givenAccessToken();
+
+            authService.login(new LoginRequest("hong@nova.com", "pw"));
+
+            assertThat(member.getLockedUntil()).isNull();
+            assertThat(member.getLoginFailCount()).isZero();
+        }
+
+        @Test
+        @DisplayName("성공하면 그동안 쌓인 실패 횟수가 0 으로 돌아간다")
+        void successResetsCount() {
+            given(passwordEncoder.matches("bad", "{bcrypt}x")).willReturn(false);
+            given(passwordEncoder.matches("pw", "{bcrypt}x")).willReturn(true);
+            givenAccessToken();
+
+            failOnce();
+            failOnce();
+            authService.login(new LoginRequest("hong@nova.com", "pw"));
+
+            assertThat(member.getLoginFailCount()).isZero();
+        }
+    }
+
+    @Test
+    @DisplayName("잠금 설정: max-attempts 가 1 미만이면 시작 실패")
+    void invalidLockProperties() {
+        assertThatThrownBy(() -> new LoginLockProperties(0, Duration.ofMinutes(1)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Nested

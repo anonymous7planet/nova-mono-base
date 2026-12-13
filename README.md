@@ -117,6 +117,8 @@ openssl rsa -pubout -in secrets/jwt-private.pem -out secrets/jwt-public.pem     
 - JWT `sub` = 회원 **UUID** (내부 PK 는 노출하지 않음), `roles` = 권한
 - Refresh Token 은 DB 에 **SHA-256 해시**만 저장
 - Swagger: 오른쪽 위 **Authorize** 에 accessToken 입력
+- **로그인 실패 잠금**: 연속 5번 틀리면 15분 잠금(423 A005). 성공하면 실패 횟수 초기화. 관리자는 `POST /api/v1/members/{uuid}/unlock` 으로 바로 해제
+  - 설정: `app.auth.login-lock.max-attempts`, `app.auth.login-lock.lock-duration`
 
 **다른 서비스(MSA)에서 이 토큰 검증하기** — 공개키 주소만 설정하면 끝
 
@@ -133,7 +135,7 @@ spring:
 |---|---|
 | C005 / C011 | 토큰 없음 / 토큰 위조·만료 (401) |
 | C006 | 권한 없음 (403) |
-| A001 ~ A004 | 로그인 실패, Refresh Token 무효·만료, 비활성 회원 |
+| A001 ~ A005 | 로그인 실패, Refresh Token 무효·만료, 비활성 회원, 로그인 잠금 |
 
 ## 4. 공통 규칙
 

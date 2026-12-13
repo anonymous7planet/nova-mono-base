@@ -18,6 +18,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 /**
@@ -63,6 +64,14 @@ public class Member extends BaseEntity {
     @Column(nullable = false, length = 20)
     private MemberRole role;
 
+    /** 연속 로그인 실패 횟수 (성공·잠금 시 0 으로 초기화) */
+    @Column(name = "login_fail_count", nullable = false)
+    private int loginFailCount;
+
+    /** 이 시각까지 로그인 잠금. null 이면 잠기지 않음 */
+    @Column(name = "locked_until")
+    private LocalDateTime lockedUntil;
+
     /** role 을 생략하면 USER */
     @Builder
     private Member(String email, String password, String name, Gender gender, MemberRole role) {
@@ -80,6 +89,32 @@ public class Member extends BaseEntity {
         this.gender = gender;
         this.status = status;
         this.role = role;
+    }
+
+    /** now 기준으로 로그인이 잠겨 있는지 */
+    public boolean isLoginLocked(LocalDateTime now) {
+        return lockedUntil != null && lockedUntil.isAfter(now);
+    }
+
+    /**
+     * 로그인 실패 1회 기록. 연속 실패가 maxAttempts 에 도달하면 lockUntil 까지 잠근다.
+     *
+     * @return 이번 실패로 잠겼으면 true
+     */
+    public boolean recordLoginFailure(int maxAttempts, LocalDateTime lockUntil) {
+        loginFailCount++;
+        if (loginFailCount >= maxAttempts) {
+            loginFailCount = 0;
+            lockedUntil = lockUntil;
+            return true;
+        }
+        return false;
+    }
+
+    /** 로그인 성공 또는 관리자 잠금 해제: 실패 횟수·잠금 초기화 */
+    public void resetLoginFailure() {
+        loginFailCount = 0;
+        lockedUntil = null;
     }
 
     public boolean isActive() {

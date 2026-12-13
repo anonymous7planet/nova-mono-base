@@ -47,6 +47,10 @@ app:
     public-key-location: ${JWT_PUBLIC_KEY_LOCATION:}
     access-token-ttl: 30m
     refresh-token-ttl: 14d
+  auth:
+    login-lock:
+      max-attempts: 5                # 연속 실패 허용 횟수
+      lock-duration: 15m             # 잠금 시간
   init-admin:                        # 값이 있으면 시작 시 관리자 계정 생성 (이미 있으면 건너뜀)
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

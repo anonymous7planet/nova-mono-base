@@ -10,6 +10,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.util.Map;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -40,6 +43,9 @@ class AuthControllerTest {
 
     @Autowired
     private JsonMapper jsonMapper;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @BeforeEach
     void signUp() throws Exception {
@@ -82,6 +88,35 @@ class AuthControllerTest {
         postJson("/api/v1/auth/login", Map.of("email", EMAIL, "password", "wrong-password"), null)
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.code").value("A001"));
+    }
+
+    @Test
+    @DisplayName("5번 연속 실패하면 잠겨서 맞는 비밀번호도 423 A005 → 관리자가 풀면 다시 로그인")
+    void loginLockAndAdminUnlock() throws Exception {
+        for (int i = 0; i < 5; i++) {
+            postJson("/api/v1/auth/login", Map.of("email", EMAIL, "password", "wrong-password"), null)
+                    .andExpect(status().isUnauthorized());
+        }
+        postJson("/api/v1/auth/login", Map.of("email", EMAIL, "password", PASSWORD), null)
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.error.code").value("A005"));
+
+        String uuid = jdbcTemplate.queryForObject("select uuid from member where email = ?", String.class, EMAIL);
+        mockMvc.perform(post("/api/v1/members/{uuid}/unlock", uuid)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.lockedUntil").doesNotExist());
+
+        login();
+    }
+
+    @Test
+    @DisplayName("잠금 해제 API 는 ADMIN 만 → USER 는 403")
+    void unlockRequiresAdmin() throws Exception {
+        String uuid = jdbcTemplate.queryForObject("select uuid from member where email = ?", String.class, EMAIL);
+        mockMvc.perform(post("/api/v1/members/{uuid}/unlock", uuid)
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+                .andExpect(status().isForbidden());
     }
 
     @Test

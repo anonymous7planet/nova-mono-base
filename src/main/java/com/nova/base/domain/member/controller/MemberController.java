@@ -59,6 +59,12 @@ public class MemberController {
         return ApiResponse.ok(memberService.update(uuid, request));
     }
 
+    @Operation(summary = "로그인 잠금 해제", description = "로그인 실패로 잠긴 회원을 바로 풀어 준다")
+    @PostMapping("/{uuid}/unlock")
+    public ApiResponse<MemberResponse> unlock(@PathVariable UUID uuid) {
+        return ApiResponse.ok(memberService.unlockLogin(uuid));
+    }
+
     @Operation(summary = "회원 삭제")
     @DeleteMapping("/{uuid}")
     public ApiResponse<Void> delete(@PathVariable UUID uuid) {

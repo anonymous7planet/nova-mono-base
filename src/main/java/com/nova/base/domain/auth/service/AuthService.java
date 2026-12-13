@@ -7,6 +7,7 @@ import com.nova.base.domain.auth.exception.AuthErrorCode;
 import com.nova.base.domain.auth.repository.RefreshTokenRepository;
 import com.nova.base.domain.member.entity.Member;
 import com.nova.base.domain.member.repository.MemberRepository;
+import com.nova.base.global.exception.BusinessException;
 import com.nova.base.global.exception.ForbiddenException;
 import com.nova.base.global.exception.UnauthorizedException;
 import com.nova.base.global.security.jwt.JwtProperties;
@@ -26,7 +27,8 @@ import java.util.UUID;
 /**
  * 로그인 · 토큰 재발급 · 로그아웃.
  * <ol>
- *     <li>로그인: 이메일/비밀번호 확인 → Access Token(JWT) + Refresh Token 발급</li>
+ *     <li>로그인: 이메일/비밀번호 확인 → Access Token(JWT) + Refresh Token 발급.
+ *         연속 실패가 정해진 횟수에 도달하면 일정 시간 잠금 (무차별 대입 공격 방지)</li>
  *     <li>재발급: Refresh Token 확인 → 기존 것 삭제 후 새 쌍 발급 (Rotation)</li>
  *     <li>로그아웃: Refresh Token 삭제 (Access Token 은 짧게 살다가 만료)</li>
  * </ol>
@@ -44,15 +46,34 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final JwtProperties jwtProperties;
+    private final LoginLockProperties loginLockProperties;
     private final Clock clock;
 
+    /**
+     * 실패 횟수 기록은 예외(A001)가 나도 저장되어야 하므로 UnauthorizedException 은 롤백하지 않는다.
+     */
+    @Transactional(noRollbackFor = UnauthorizedException.class)
     public TokenResponse login(LoginRequest request) {
+        // 없는 이메일도 같은 에러(A001)로 응답해 가입 여부를 숨긴다
         Member member = memberRepository.findByEmail(request.email())
-                .filter(m -> passwordEncoder.matches(request.password(), m.getPassword()))
                 .orElseThrow(() -> new UnauthorizedException(AuthErrorCode.INVALID_CREDENTIALS));
+
+        LocalDateTime now = now();
+        if (member.isLoginLocked(now)) {
+            throw new BusinessException(AuthErrorCode.LOGIN_LOCKED);
+        }
+        if (!passwordEncoder.matches(request.password(), member.getPassword())) {
+            boolean locked = member.recordLoginFailure(
+                    loginLockProperties.maxAttempts(), now.plus(loginLockProperties.lockDuration()));
+            if (locked) {
+                log.warn("로그인 실패 횟수 초과로 잠금: member={}", member.getUuid());
+            }
+            throw new UnauthorizedException(AuthErrorCode.INVALID_CREDENTIALS);
+        }
         checkActive(member);
 
-        refreshTokenRepository.deleteExpiredByMemberId(member.getId(), now());
+        member.resetLoginFailure();
+        refreshTokenRepository.deleteExpiredByMemberId(member.getId(), now);
         return issueTokens(member);
     }
 

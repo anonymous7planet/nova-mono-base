@@ -61,6 +61,15 @@ public class MemberService {
         return MemberResponse.from(member);
     }
 
+    /** 관리자: 로그인 잠금 해제 (실패 횟수도 초기화) */
+    @Transactional
+    public MemberResponse unlockLogin(UUID uuid) {
+        Member member = findMember(uuid);
+        member.resetLoginFailure();
+        memberRepository.flush();
+        return MemberResponse.from(member);
+    }
+
     @Transactional
     public void delete(UUID uuid) {
         memberRepository.delete(findMember(uuid));
