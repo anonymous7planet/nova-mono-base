@@ -247,6 +247,20 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 - Nginx·로드밸런서 뒤에서 실행하면 모든 요청이 같은 IP 로 보여요 → `server.forward-headers-strategy: framework` 를 켜서 `X-Forwarded-For` 의 실제 IP 를 쓰세요 (프록시가 이 헤더를 덮어쓰는 환경에서만)
 - 테스트에서는 꺼져 있어요 (`src/test/resources/config/application.yml`)
 
+### 캐시 (Spring Cache + Caffeine)
+> 💡 비유: 자주 찾는 책을 책상 위에 두기. 서고(DB)까지 가지 않고 바로 꺼내 써요.
+
+- 표준 `@Cacheable`(꺼내 쓰기) / `@CacheEvict`(지우기) 사용. 저장소는 서버 메모리(Caffeine)
+- 적용: 파일 정보 조회 `FileService.get` (업로드 후 안 바뀜, 삭제하면 캐시에서도 제거)
+- 새 캐시 추가 방법
+  1. `CacheNames` 에 이름 상수 추가
+  2. `app.cache.specs.{이름}: maximumSize=...,expireAfterWrite=...,recordStats` (없으면 `app.cache.default-spec`)
+  3. 메서드에 `@Cacheable(cacheNames = CacheNames.XXX, key = "#id")`, 바뀌는 곳에 `@CacheEvict`
+- 지표: `cache_gets_total{result="hit|miss"}`, `cache_size` → Grafana "캐시 적중률" 패널
+- ⚠️ 서버를 여러 대 띄우면 서버마다 따로 캐시합니다. 한 서버에서 지워도 다른 서버엔 만료 시간까지 남을 수 있어요
+  → **안 바뀌거나 조금 늦게 반영돼도 되는 데이터만** 캐시하거나, `spring.cache.type=redis` 로 교체
+- 같은 클래스 안에서 부르는 메서드에는 캐시가 적용되지 않습니다 (스프링 프록시 방식의 한계)
+
 ### 동적 쿼리 (QueryDSL)
 
 > 비유: 조건 블록을 끼웠다 뺐다 하는 레고. 값이 들어온 조건만 where 절에 붙는다.

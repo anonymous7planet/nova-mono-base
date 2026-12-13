@@ -52,6 +52,7 @@ dependencies {
     implementation("org.apache.tika:tika-core:4.3.0")                              // 파일 실제 형식 판별
     implementation("org.springframework.boot:spring-boot-starter-mail")             // 메일 발송 (SMTP)
     implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")                      // API 요청 횟수 제한
+    implementation("org.springframework.boot:spring-boot-starter-cache")            // 캐시 (@Cacheable)
     implementation("com.github.ben-manes.caffeine:caffeine")                       // 메모리 캐시   // SQL 로그 (값 포함)
     runtimeOnly("com.h2database:h2")
     runtimeOnly("com.mysql:mysql-connector-j")

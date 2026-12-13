@@ -5,6 +5,7 @@ import com.nova.base.domain.file.dto.FileResponse;
 import com.nova.base.domain.file.entity.UploadFile;
 import com.nova.base.domain.file.exception.FileErrorCode;
 import com.nova.base.domain.file.repository.UploadFileRepository;
+import com.nova.base.global.cache.CacheNames;
 import com.nova.base.global.exception.BusinessException;
 import com.nova.base.global.exception.ForbiddenException;
 import com.nova.base.global.exception.InvalidValueException;
@@ -18,6 +19,8 @@ import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -71,6 +74,8 @@ public class FileService {
         return FileResponse.from(saved);
     }
 
+    /** 파일 정보는 업로드 후 바뀌지 않으므로 캐시한다 (삭제 시 제거) */
+    @Cacheable(cacheNames = CacheNames.FILE_INFO, key = "#uuid")
     public FileResponse get(UUID uuid) {
         return FileResponse.from(findFile(uuid));
     }
@@ -91,6 +96,7 @@ public class FileService {
 
     /** 올린 본인 또는 관리자만 삭제 */
     @Transactional
+    @CacheEvict(cacheNames = CacheNames.FILE_INFO, key = "#uuid")
     public void delete(UUID uuid, UUID requesterUuid, boolean admin) {
         UploadFile file = findFile(uuid);
         if (!admin && !file.isUploadedBy(requesterUuid)) {

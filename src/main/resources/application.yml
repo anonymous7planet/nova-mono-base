@@ -1,4 +1,6 @@
 spring:
+  cache:
+    type: caffeine          # 캐시 저장소 (서버 여러 대에서 공유하려면 redis)
   application:
     name: nova-mono-base
   profiles:
@@ -65,6 +67,11 @@ springdoc:
   default-produces-media-type: application/json
 
 app:
+  # 캐시 (Caffeine 메모리 캐시). 캐시 이름별 설정, 형식은 Caffeine spec
+  # recordStats: /actuator/prometheus 에 cache_gets_total(hit/miss) 등 지표 기록
+  cache:
+    specs:
+      fileInfo: maximumSize=10000,expireAfterWrite=10m,recordStats
   # API 요청 횟수 제한 (서버 메모리 기준, 서버별로 따로 셈)
   rate-limit:
     enabled: true
