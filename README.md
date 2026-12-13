@@ -288,6 +288,23 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 | `GlobalExceptionHandlerTest` | 예외 → 공통 응답 변환 |
 | `SecurityConfigTest` | 접근 허용/차단, CORS |
 | `PageRequestDtoTest`, `CommonCodeTest`, `TraceIdFilterTest`, `*UtilsTest` | 공통 기능 단위 테스트 |
+| `ArchitectureTest` | 패키지 구조 규칙 (ArchUnit) |
+
+### 구조 규칙 (ArchUnit)
+
+> 비유: 건물 설계 규칙 검사관. "컨트롤러가 DB 를 직접 만지면 안 된다" 같은 규칙을 테스트로 강제한다.
+
+`ArchitectureTest` 가 검사하는 규칙 (어기면 `./gradlew build` 실패)
+
+| 규칙 | 이유 |
+|---|---|
+| controller → service → repository 한 방향만 | 계층이 섞이면 수정 범위가 커짐 |
+| 엔티티는 controller·dto·web 을 모름 | 엔티티를 순수하게 유지 |
+| `global` 은 `domain` 을 모름 | global 을 다른 프로젝트에 그대로 가져다 쓰기 위해 |
+| `member` 는 `auth`·`file` 을, `file` 은 다른 도메인을 모름 | 도메인 간 결합 방지 (필요하면 이벤트로 알림) |
+| `@RestController` 는 `controller` 패키지, 이름은 `~Controller` | 위치·이름 통일 |
+| `@Service`·Repository·`@Entity` 는 각각 `service`·`repository`·`entity` 패키지 | 위치 통일 |
+| 필드 주입(`@Autowired` 필드) 금지, `System.out` 금지 | 생성자 주입·로거 사용 |
 
 ### 커버리지 (JaCoCo)
 

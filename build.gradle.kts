@@ -68,6 +68,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-testcontainers")   // 실제 MySQL 통합 테스트
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-mysql")
+    testImplementation("com.tngtech.archunit:archunit-junit5:1.5.1")              // 패키지 구조 규칙 테스트
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
