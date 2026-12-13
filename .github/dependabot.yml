@@ -1,0 +1,49 @@
+# Dependabot: 라이브러리 새 버전이 나오면 자동으로 PR 을 만든다.
+# 보안 패치 PR 은 GitHub 저장소 Settings > Code security 에서 "Dependabot security updates" 를 켜야 한다.
+version: 2
+updates:
+  # Gradle 라이브러리 (build.gradle.kts)
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "[Chore]"
+    groups:
+      # 작은 업데이트(minor·patch)는 PR 하나로 묶음. major 는 따로 (호환성 확인 필요)
+      minor-and-patch:
+        update-types: [ minor, patch ]
+
+  # GitHub Actions (.github/workflows)
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Asia/Seoul
+    commit-message:
+      prefix: "[Chore]"
+    groups:
+      actions:
+        patterns: [ "*" ]
+
+  # Docker 이미지 (Dockerfile 의 eclipse-temurin)
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Asia/Seoul
+    commit-message:
+      prefix: "[Chore]"
+
+  # compose.yml 의 이미지 (mysql, prometheus)
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Asia/Seoul
+    commit-message:
+      prefix: "[Chore]"

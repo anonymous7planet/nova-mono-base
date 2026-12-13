@@ -329,6 +329,18 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 - **Docker Desktop 이 켜져 있어야** 실행됩니다. 꺼져 있으면 자동으로 건너뜁니다(`SKIPPED` 로 표시). CI 에서는 항상 실행됩니다.
 - 새 통합 테스트에 쓰려면 `@Import(MySqlTestcontainersConfig.class)` + `@Testcontainers(disabledWithoutDocker = true)` 를 붙이면 됩니다.
 
+### 라이브러리 자동 업데이트 (Dependabot)
+
+- `.github/dependabot.yml`: 새 버전이 나오면 GitHub 가 **자동으로 PR** 을 만듭니다. CI 가 통과하면 확인 후 병합하세요.
+
+| 대상 | 주기 | 비고 |
+|---|---|---|
+| Gradle 라이브러리 | 매주 월요일 09:00 | minor·patch 는 PR 하나로 묶음, major 는 따로 |
+| GitHub Actions | 매월 | |
+| Dockerfile·compose 이미지 | 매월 | |
+
+- 보안 취약점 PR 은 저장소 **Settings → Code security → Dependabot security updates** 를 켜야 합니다.
+
 ## 6. 새 프로젝트로 가져다 쓰기
 
 1. 이 저장소를 복사
