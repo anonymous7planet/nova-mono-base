@@ -144,6 +144,19 @@ openssl rsa -pubout -in secrets/jwt-private.pem -out secrets/jwt-public.pem     
 - **로그인 실패 잠금**: 연속 5번 틀리면 15분 잠금(423 A005). 성공하면 실패 횟수 초기화. 관리자는 `POST /api/v1/members/{uuid}/unlock` 으로 바로 해제
   - 설정: `app.auth.login-lock.max-attempts`, `app.auth.login-lock.lock-duration`
 
+**비밀번호 찾기 (이메일 링크)**
+
+| 단계 | API | 하는 일 |
+|---|---|---|
+| ① 메일 요청 | `POST /api/v1/auth/password-reset/request` `{email}` | 가입된 활성 회원이면 재설정 링크 메일 발송. **가입 여부와 상관없이 항상 200** (가입 여부 숨김) |
+| ② 재설정 | `POST /api/v1/auth/password-reset/confirm` `{token, newPassword}` | 비밀번호 변경 + 로그인 잠금 해제 + 모든 기기 로그아웃 |
+
+- 링크: `{app.auth.password-reset.url}?token=...`, 30분 유효, **1회용**. 새로 요청하면 이전 링크는 무효 (A008 무효 / A009 만료)
+- 토큰은 DB 에 해시만 저장. 메일은 **DB 저장(커밋) 뒤에 비동기**로 발송 → 메일 서버가 느려도 응답이 늦지 않음
+- 메일 발송: `spring.mail.host`(환경변수 `SPRING_MAIL_HOST` 등, `.env.example` 참고)가 있으면 SMTP,
+  **없으면 실제로 보내지 않고 로그로 대체** (로컬에서는 로그에서 링크 확인, 운영은 `app.mail.log-body=false` 라 링크를 로그에 남기지 않음)
+- 다른 발송 방식(SES 등)은 `EmailSender` 인터페이스를 구현한 빈을 추가
+
 **다른 서비스(MSA)에서 이 토큰 검증하기** — 공개키 주소만 설정하면 끝
 
 ```yaml
@@ -160,6 +173,7 @@ spring:
 | C005 / C011 | 토큰 없음 / 토큰 위조·만료 (401) |
 | C006 | 권한 없음 (403) |
 | A001 ~ A007 | 로그인 실패, Refresh Token 무효·만료, 비활성 회원, 로그인 잠금, 현재 비밀번호 불일치, 같은 비밀번호 |
+| A008 / A009 | 비밀번호 재설정 링크 무효 / 만료 (400) |
 | F001 ~ F007 | 빈 파일, 허용하지 않은 확장자, 잘못된 파일 이름, 파일 없음, 저장 오류, 본인 파일 아님, 내용·확장자 불일치 |
 | C012 | 업로드 크기 초과 (413) |
 | C013 | 요청 횟수 초과 (429) |
@@ -212,7 +226,7 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 
 | 작업 | 시각 (서울) | 하는 일 |
 |---|---|---|
-| `RefreshTokenCleanupJob` | 매일 04:00 (`app.auth.refresh-token-cleanup-cron`) | 만료된 Refresh Token 삭제 |
+| `RefreshTokenCleanupJob` | 매일 04:00 (`app.auth.refresh-token-cleanup-cron`) | 만료된 Refresh Token · 비밀번호 재설정 토큰 삭제 |
 | `OrphanFileCleanupJob` | 매일 04:30 (`app.file.orphan-cleanup-cron`) | DB 에 없는 고아 파일 삭제 (1일 지난 것만, `app.file.orphan-grace-period`) |
 
 - 전체 끄기: `app.scheduling.enabled=false`
@@ -225,7 +239,7 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 | 대상 | 기준 | 기본 한도 (`app.rate-limit.*`) |
 |---|---|---|
 | 일반 API (`/api/**`) | 로그인 회원은 회원별, 아니면 IP 별 | 1분에 100회 (`default-limit`) |
-| 로그인·재발급·회원가입 (POST) | IP 별 | 1분에 10회 (`auth-limit`) |
+| 로그인·재발급·회원가입·비밀번호 재설정 (POST) | IP 별 | 1분에 10회 (`auth-limit`) |
 
 - 넘으면 `429` + `C013`, `Retry-After`(몇 초 뒤 다시) 헤더. 남은 횟수는 `X-RateLimit-Remaining` 헤더
 - `/actuator/**`, Swagger 등 `/api` 가 아닌 주소는 제한하지 않음

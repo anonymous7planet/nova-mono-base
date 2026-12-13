@@ -2,7 +2,9 @@ package com.nova.base.domain.auth.scheduler;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.nova.base.domain.auth.entity.PasswordResetToken;
 import com.nova.base.domain.auth.entity.RefreshToken;
+import com.nova.base.domain.auth.repository.PasswordResetTokenRepository;
 import com.nova.base.domain.auth.repository.RefreshTokenRepository;
 import com.nova.base.domain.member.entity.Member;
 import com.nova.base.domain.member.repository.MemberRepository;
@@ -28,6 +30,30 @@ class RefreshTokenCleanupJobTest {
 
     @Autowired
     MemberRepository memberRepository;
+
+    @Autowired
+    PasswordResetTokenRepository passwordResetTokenRepository;
+
+    @Test
+    @DisplayName("만료된 비밀번호 재설정 토큰도 함께 지운다")
+    void deletesExpiredPasswordResetTokens() {
+        Member member = memberRepository.save(Member.builder()
+                .email("cleanup-reset@nova.com")
+                .password("{noop}x")
+                .name("정리")
+                .gender(Gender.MALE)
+                .build());
+        LocalDateTime now = LocalDateTime.now(clock);
+        passwordResetTokenRepository.save(new PasswordResetToken(member.getId(), "d".repeat(64), now.minusMinutes(1)));
+        PasswordResetToken alive = passwordResetTokenRepository.save(
+                new PasswordResetToken(member.getId(), "e".repeat(64), now.plusMinutes(10)));
+
+        job.cleanup();
+
+        assertThat(passwordResetTokenRepository.findAll())
+                .extracting(PasswordResetToken::getTokenHash)
+                .containsExactly(alive.getTokenHash());
+    }
 
     @Autowired
     Clock clock;

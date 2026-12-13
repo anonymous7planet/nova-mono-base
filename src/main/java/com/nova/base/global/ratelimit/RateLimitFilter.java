@@ -25,7 +25,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * API 요청 횟수 제한 (Bucket4j, 토큰 버킷 방식).
  * <ul>
  *     <li>일반 API(/api/**): 로그인 회원은 회원별, 아니면 IP 별로 기간당 defaultLimit 회</li>
- *     <li>로그인·재발급·회원가입: IP 별로 기간당 authLimit 회 (무차별 대입 방지)</li>
+ *     <li>로그인·재발급·회원가입·비밀번호 재설정: IP 별로 기간당 authLimit 회 (무차별 대입 방지)</li>
  *     <li>넘으면 429 C013 + Retry-After(초) 헤더. 남은 횟수는 X-RateLimit-Remaining 헤더</li>
  * </ul>
  * 카운터는 서버 메모리에 있다 → 서버를 여러 대 띄우면 서버마다 따로 센다.

@@ -75,6 +75,13 @@ app:
     login-lock:
       max-attempts: 5                # 연속 실패 허용 횟수
       lock-duration: 15m             # 잠금 시간
+    password-reset:
+      token-ttl: 30m                 # 재설정 링크 유효 시간
+      url: ${PASSWORD_RESET_URL:http://localhost:3000/password-reset}   # 메일 링크 주소 (뒤에 ?token= 붙음)
+  # 메일 (SMTP 접속 정보는 spring.mail.*. 비워 두면 실제로 보내지 않고 로그로 대체)
+  mail:
+    from: ${MAIL_FROM:no-reply@nova.local}
+    log-body: true                   # SMTP 없을 때 본문(재설정 링크)까지 로그에 찍기 (로컬 개발용)
   file:
     storage-path: ${FILE_STORAGE_PATH:./uploads}   # 업로드 파일 저장 폴더
     allowed-extensions: [ jpg, jpeg, png, gif, webp, pdf, txt, csv, xlsx, docx, pptx, hwp, zip ]

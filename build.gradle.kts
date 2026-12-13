@@ -49,6 +49,7 @@ dependencies {
     annotationProcessor("jakarta.persistence:jakarta.persistence-api")
     implementation("com.github.gavlyukovskiy:p6spy-spring-boot-starter:2.1.0")
     implementation("org.apache.tika:tika-core:4.3.0")                              // 파일 실제 형식 판별
+    implementation("org.springframework.boot:spring-boot-starter-mail")             // 메일 발송 (SMTP)
     implementation("com.bucket4j:bucket4j_jdk17-core:8.23.0")                      // API 요청 횟수 제한
     implementation("com.github.ben-manes.caffeine:caffeine")                       // 메모리 캐시   // SQL 로그 (값 포함)
     runtimeOnly("com.h2database:h2")

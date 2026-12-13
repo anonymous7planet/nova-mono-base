@@ -26,6 +26,8 @@ app:
     public-key-location: ${JWT_PUBLIC_KEY_LOCATION}
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS}
+  mail:
+    log-body: false   # SMTP 미설정 시에도 재설정 링크를 로그에 남기지 않음
 
 logging:
   level:

@@ -2,10 +2,13 @@ package com.nova.base.domain.auth.controller;
 
 import com.nova.base.domain.auth.dto.LoginRequest;
 import com.nova.base.domain.auth.dto.PasswordChangeRequest;
+import com.nova.base.domain.auth.dto.PasswordResetConfirmRequest;
+import com.nova.base.domain.auth.dto.PasswordResetRequest;
 import com.nova.base.domain.auth.dto.RefreshTokenRequest;
 import com.nova.base.domain.auth.dto.TokenResponse;
 import com.nova.base.domain.auth.dto.WithdrawRequest;
 import com.nova.base.domain.auth.service.AuthService;
+import com.nova.base.domain.auth.service.PasswordResetService;
 import com.nova.base.domain.member.dto.MemberResponse;
 import com.nova.base.domain.member.service.MemberService;
 import com.nova.base.global.common.response.ApiResponse;
@@ -30,6 +33,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final PasswordResetService passwordResetService;
     private final MemberService memberService;
 
     @Operation(summary = "로그인", description = "Access Token + Refresh Token 발급")
@@ -70,6 +74,22 @@ public class AuthController {
     @DeleteMapping("/me")
     public ApiResponse<Void> withdraw(@RequestBody @Valid WithdrawRequest request) {
         authService.withdraw(SecurityUtils.currentMemberUuid(), request);
+        return ApiResponse.ok();
+    }
+
+    @Operation(summary = "비밀번호 재설정 메일 요청", description = "가입된 이메일이면 재설정 링크를 보낸다. 가입 여부와 상관없이 항상 성공 응답")
+    @SecurityRequirements
+    @PostMapping("/password-reset/request")
+    public ApiResponse<Void> requestPasswordReset(@RequestBody @Valid PasswordResetRequest request) {
+        passwordResetService.request(request.email());
+        return ApiResponse.ok();
+    }
+
+    @Operation(summary = "비밀번호 재설정", description = "메일 링크의 토큰으로 새 비밀번호 설정. 성공하면 모든 기기에서 로그아웃되고 로그인 잠금도 풀린다")
+    @SecurityRequirements
+    @PostMapping("/password-reset/confirm")
+    public ApiResponse<Void> confirmPasswordReset(@RequestBody @Valid PasswordResetConfirmRequest request) {
+        passwordResetService.confirm(request);
         return ApiResponse.ok();
     }
 }
