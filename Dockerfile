@@ -5,7 +5,7 @@
 # ─────────────────────────────────────────────────────────────
 
 # 1단계: 빌드 (JDK)
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:24-jdk AS build
 WORKDIR /workspace
 
 # 의존성 먼저 받기 → 소스만 바뀌면 이 단계는 캐시 재사용
@@ -18,7 +18,7 @@ RUN ./gradlew bootJar --no-daemon -q \
  && java -Djarmode=tools -jar build/libs/*.jar extract --layers --launcher --destination extracted
 
 # 2단계: 실행 (JRE 만, 이미지 크기 최소화)
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:24-jre
 WORKDIR /app
 
 # root 가 아닌 전용 사용자로 실행 (보안)
