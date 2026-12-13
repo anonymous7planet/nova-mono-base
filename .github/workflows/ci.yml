@@ -22,3 +22,22 @@ jobs:
 
       - name: Build & Test
         run: ./gradlew build --no-daemon
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Docker 이미지 빌드 확인
+        run: docker build -t nova-mono-base:ci .
+
+      - name: 컨테이너 기동 확인 (H2, 헬스 체크)
+        run: |
+          docker run -d --name app -p 8080:8080 -e SPRING_PROFILES_ACTIVE=local nova-mono-base:ci
+          for i in $(seq 1 30); do
+            if curl -sf localhost:8080/actuator/health; then echo; exit 0; fi
+            sleep 2
+          done
+          docker logs app
+          exit 1

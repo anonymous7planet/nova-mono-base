@@ -34,6 +34,19 @@ gradlew.bat bootRun
 2. `docker compose up -d`
 3. 환경변수 `DB_PASSWORD` 등을 설정하고 `--spring.profiles.active=dev` 로 실행
 
+### Docker 로 실행
+
+```bash
+# MySQL + 앱 함께 (dev 프로필)
+docker compose --profile app up -d --build
+# 이미지만 빌드
+docker build -t nova-mono-base .
+```
+
+- 이미지는 2단계 빌드(JDK 로 빌드 → JRE 로 실행), root 가 아닌 `app` 사용자로 실행됩니다.
+- 기본 프로필은 `prod` 입니다. `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_PRIVATE_KEY_LOCATION`, `JWT_PUBLIC_KEY_LOCATION`, `APP_CORS_ALLOWED_ORIGINS` 를 환경변수로 넣어 주세요.
+- 헬스 체크: `/actuator/health/liveness`(살아 있나), `/actuator/health/readiness`(요청 받을 준비 됐나)
+
 ## 2. 패키지 구조
 
 ```

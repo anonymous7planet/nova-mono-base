@@ -1,0 +1,18 @@
+# Docker 빌드에 필요 없는 파일 (이미지 크기·보안)
+.git
+.github
+.gradle
+.idea
+*.iml
+build
+out
+logs
+secrets
+*.pem
+*.key
+.env
+.env.*
+README.md
+compose.yml
+Dockerfile
+.dockerignore

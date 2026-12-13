@@ -66,6 +66,11 @@ tasks.withType<JavaCompile> {
     options.compilerArgs.add("-parameters")
 }
 
+// 실행 가능한 bootJar 만 만들고, 필요 없는 plain jar 는 만들지 않음
+tasks.jar {
+    enabled = false
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
     testLogging {

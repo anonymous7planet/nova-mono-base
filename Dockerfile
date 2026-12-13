@@ -1,0 +1,41 @@
+# syntax=docker/dockerfile:1
+# ─────────────────────────────────────────────────────────────
+# 빌드:  docker build -t nova-mono-base .
+# 실행:  docker compose --profile app up -d   (compose.yml 참고)
+# ─────────────────────────────────────────────────────────────
+
+# 1단계: 빌드 (JDK)
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /workspace
+
+# 의존성 먼저 받기 → 소스만 바뀌면 이 단계는 캐시 재사용
+COPY gradlew settings.gradle.kts build.gradle.kts ./
+COPY gradle gradle
+RUN chmod +x gradlew && ./gradlew dependencies --no-daemon -q > /dev/null
+
+COPY src src
+RUN ./gradlew bootJar --no-daemon -q \
+ && java -Djarmode=tools -jar build/libs/*.jar extract --layers --launcher --destination extracted
+
+# 2단계: 실행 (JRE 만, 이미지 크기 최소화)
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+
+# root 가 아닌 전용 사용자로 실행 (보안)
+RUN groupadd --system app && useradd --system --gid app --home /app app \
+ && mkdir -p /app/logs && chown app:app /app/logs
+
+# 자주 안 바뀌는 레이어부터 복사 → 배포 시 바뀐 레이어만 전송
+COPY --from=build /workspace/extracted/dependencies/ ./
+COPY --from=build /workspace/extracted/spring-boot-loader/ ./
+COPY --from=build /workspace/extracted/snapshot-dependencies/ ./
+COPY --from=build /workspace/extracted/application/ ./
+
+ENV TZ=Asia/Seoul \
+    LOG_PATH=/app/logs \
+    SPRING_PROFILES_ACTIVE=prod \
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+
+USER app
+EXPOSE 8080
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
