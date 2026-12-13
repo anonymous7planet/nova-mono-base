@@ -41,6 +41,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-opentelemetry") // 분산 추적 (OpenTelemetry, OTLP 전송)
 
     // Data
+    implementation("org.hibernate.orm:hibernate-envers")                          // 변경 이력(감사 로그) 자동 기록
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-mysql")

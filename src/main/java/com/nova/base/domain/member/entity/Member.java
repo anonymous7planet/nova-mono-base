@@ -20,6 +20,8 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.SoftDelete;
 import org.hibernate.annotations.SoftDeleteType;
+import org.hibernate.envers.Audited;
+import org.hibernate.envers.NotAudited;
 import org.hibernate.type.SqlTypes;
 
 /**
@@ -35,6 +37,7 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "member")
 @SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at")
+@Audited // 변경 이력 기록 (member_aud). 비밀번호·로그인 실패 기록은 제외
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Member extends BaseEntity {
 
@@ -50,6 +53,7 @@ public class Member extends BaseEntity {
     private String email;
 
     /** 암호화된 비밀번호 (원문 저장 금지) */
+    @NotAudited // 비밀번호(해시)는 이력에 남기지 않는다. 변경 사실은 tokenVersion 증가로 보임
     @Column(nullable = false)
     private String password;
 
@@ -69,6 +73,7 @@ public class Member extends BaseEntity {
     private MemberRole role;
 
     /** 연속 로그인 실패 횟수 (성공·잠금 시 0 으로 초기화) */
+    @NotAudited // 로그인 실패마다 이력이 쌓이지 않도록 제외
     @Column(name = "login_fail_count", nullable = false)
     private int loginFailCount;
 
@@ -77,6 +82,7 @@ public class Member extends BaseEntity {
     private int tokenVersion;
 
     /** 이 시각까지 로그인 잠금. null 이면 잠기지 않음 */
+    @NotAudited
     @Column(name = "locked_until")
     private LocalDateTime lockedUntil;
 

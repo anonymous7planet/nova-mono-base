@@ -1,15 +1,18 @@
 package com.nova.base.domain.member.controller;
 
 import com.nova.base.domain.member.dto.MemberCreateRequest;
+import com.nova.base.domain.member.dto.MemberHistoryResponse;
 import com.nova.base.domain.member.dto.MemberResponse;
 import com.nova.base.domain.member.dto.MemberSearchRequest;
 import com.nova.base.domain.member.dto.MemberUpdateRequest;
+import com.nova.base.domain.member.service.MemberHistoryService;
 import com.nova.base.domain.member.service.MemberService;
 import com.nova.base.global.common.response.ApiResponse;
 import com.nova.base.global.common.response.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -31,6 +34,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class MemberController {
 
     private final MemberService memberService;
+    private final MemberHistoryService memberHistoryService;
 
     @Operation(summary = "회원 등록 (회원가입)", description = "인증 없이 호출 가능. 권한은 USER 로 생성")
     @PostMapping
@@ -56,6 +60,12 @@ public class MemberController {
     public ApiResponse<MemberResponse> update(
             @PathVariable UUID uuid, @RequestBody @Valid MemberUpdateRequest request) {
         return ApiResponse.ok(memberService.update(uuid, request));
+    }
+
+    @Operation(summary = "회원 변경 이력 (ADMIN)", description = "누가 언제 무엇을 바꿨는지 최근 100건. 탈퇴한 회원도 조회 가능 (개인정보는 익명화)")
+    @GetMapping("/{uuid}/history")
+    public ApiResponse<List<MemberHistoryResponse>> history(@PathVariable UUID uuid) {
+        return ApiResponse.ok(memberHistoryService.history(uuid));
     }
 
     @Operation(summary = "로그인 잠금 해제", description = "로그인 실패로 잠긴 회원을 바로 풀어 준다")

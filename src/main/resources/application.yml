@@ -12,6 +12,12 @@ spring:
     properties:
       hibernate:
         default_batch_fetch_size: 100
+      # 변경 이력 (Hibernate Envers): @Audited 엔티티의 변경을 {테이블}_aud 에 자동 기록
+      org.hibernate.envers:
+        audit_table_suffix: _aud
+        revision_field_name: rev
+        revision_type_field_name: revtype
+        store_data_at_delete: true    # 삭제할 때의 값도 이력에 남김
   flyway:
     enabled: true
     locations: classpath:db/migration

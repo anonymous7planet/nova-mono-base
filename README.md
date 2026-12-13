@@ -205,6 +205,20 @@ spring:
   - 삭제 후처리는 `MemberDeletedEvent` 리스너가 담당 (예: Refresh Token 삭제). 도메인끼리 직접 의존하지 않음
   - 다른 엔티티에 적용: 엔티티에 `@SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at")` + Flyway 로 컬럼 추가
 
+### 변경 이력 (감사 로그, Hibernate Envers)
+> 💡 비유: CCTV 녹화. 데이터가 바뀔 때마다 "누가, 언제, 무엇으로" 바꿨는지 자동으로 남아요.
+
+- `@Audited` 엔티티가 바뀌면 **트랜잭션 1개당 리비전 1건**이 `audit_revision`(바꾼 사람·시각·traceId)에, 그 시점의 값이 `{테이블}_aud` 에 기록
+- 적용: 회원(`member_aud`, 비밀번호·로그인 실패 기록은 `@NotAudited` 로 제외), 업로드 파일(`upload_file_aud`)
+- 조회 API: `GET /api/v1/members/{uuid}/history` (ADMIN, 최근 100건, 탈퇴한 회원도 가능)
+  - `type`: CREATE / UPDATE / DELETE, `changedBy`: 바꾼 회원 UUID(로그인 없이 바뀌면 null), `traceId` 로 그 요청의 로그 검색
+- 탈퇴하면 **지난 이력의 이메일·이름도 익명화** (누가 상태·권한을 바꿨는지는 남음)
+- 다른 엔티티에 적용
+  1. 엔티티에 `@Audited` (남기지 않을 필드는 `@NotAudited`)
+  2. Flyway 로 `{테이블}_aud` 생성: `id`, `rev`(→ audit_revision.id), `revtype TINYINT` + 기록할 컬럼들 (`V8__create_audit_tables.sql` 참고)
+- ⚠️ 이력은 **커밋될 때** 기록됩니다. `@Transactional`(롤백) 테스트에서는 안 쌓이므로, 이력 테스트는 커밋 후 직접 정리 (`MemberHistoryIntegrationTest` 참고)
+- ⚠️ 이력은 계속 쌓이므로 보관 기간 정책(예: 1년 지난 이력 삭제·별도 보관)을 정해 두세요
+
 
 ### 공통 응답
 ```json

@@ -12,11 +12,13 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.envers.Audited;
 import org.hibernate.type.SqlTypes;
 
 /** 업로드 파일 정보. 업로드한 사람은 createdBy(회원 UUID) 에 자동 기록된다. */
 @Getter
 @Entity
+@Audited // 변경 이력 기록 (upload_file_aud): 누가 올리고 지웠는지
 @Table(name = "upload_file")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UploadFile extends BaseEntity {
