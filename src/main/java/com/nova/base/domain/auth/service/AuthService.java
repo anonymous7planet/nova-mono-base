@@ -16,12 +16,14 @@ import com.nova.base.global.exception.ForbiddenException;
 import com.nova.base.global.exception.InvalidValueException;
 import com.nova.base.global.exception.NotFoundException;
 import com.nova.base.global.exception.UnauthorizedException;
+import com.nova.base.global.security.jwt.JwtConfig;
 import com.nova.base.global.security.jwt.JwtProperties;
 import com.nova.base.global.security.jwt.JwtTokenProvider;
 import com.nova.base.global.util.HashUtils;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -115,7 +117,7 @@ public class AuthService {
 
     /**
      * 비밀번호 변경. 성공하면 모든 Refresh Token 을 폐기해 다른 기기도 다시 로그인하게 한다.
-     * (이미 발급된 Access Token 은 만료 시각까지 유효)
+     * 토큰 버전도 올라가므로 이미 발급된 Access Token 도 바로 쓸 수 없다.
      */
     public void changePassword(UUID memberUuid, PasswordChangeRequest request) {
         Member member = findMember(memberUuid);
@@ -154,7 +156,8 @@ public class AuthService {
         String accessToken = jwtTokenProvider.createAccessToken(
                 member.getUuid().toString(),
                 member.getEmail(),
-                List.of(member.getRole().getCode()));
+                List.of(member.getRole().getCode()),
+                Map.of(JwtConfig.TOKEN_VERSION_CLAIM, member.getTokenVersion()));
 
         String rawRefreshToken = HashUtils.randomUrlSafe(REFRESH_TOKEN_BYTES);
         refreshTokenRepository.save(new RefreshToken(

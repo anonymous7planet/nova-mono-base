@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
@@ -33,16 +34,23 @@ public class JwtTokenProvider {
     private final JwtConfig.JwtKeyId keyId;
 
     public String createAccessToken(String subject, String email, Collection<String> roles) {
+        return createAccessToken(subject, email, roles, Map.of());
+    }
+
+    /** extraClaims: 추가로 넣을 클레임 (예: 토큰 버전 "ver") */
+    public String createAccessToken(
+            String subject, String email, Collection<String> roles, Map<String, Object> extraClaims) {
         Instant now = clock.instant();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder builder = JwtClaimsSet.builder()
                 .id(UUID.randomUUID().toString())
                 .issuer(properties.issuer())
                 .subject(subject)
                 .issuedAt(now)
                 .expiresAt(now.plus(properties.accessTokenTtl()))
                 .claim(EMAIL_CLAIM, email)
-                .claim(JwtConfig.ROLES_CLAIM, List.copyOf(roles))
-                .build();
+                .claim(JwtConfig.ROLES_CLAIM, List.copyOf(roles));
+        extraClaims.forEach(builder::claim);
+        JwtClaimsSet claims = builder.build();
         JwsHeader header =
                 JwsHeader.with(SignatureAlgorithm.RS256).keyId(keyId.value()).build();
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();

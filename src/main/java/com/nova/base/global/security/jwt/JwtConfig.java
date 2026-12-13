@@ -14,6 +14,8 @@ import java.security.interfaces.RSAPrivateCrtKey;
 import java.security.interfaces.RSAPrivateKey;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -22,7 +24,10 @@ import org.springframework.core.io.DefaultResourceLoader;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.security.converter.RsaKeyConverters;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -49,6 +54,9 @@ public class JwtConfig {
     /** 토큰 안 권한 목록 클레임 이름 */
     public static final String ROLES_CLAIM = "roles";
 
+    /** 토큰 버전 클레임 (회원의 tokenVersion 과 다르면 무효) */
+    public static final String TOKEN_VERSION_CLAIM = "ver";
+
     private static final int RSA_KEY_SIZE = 2048;
 
     private final JwtProperties properties;
@@ -71,13 +79,16 @@ public class JwtConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder() {
+    public JwtDecoder jwtDecoder(List<AccessTokenValidator> extraValidators) {
         try {
             NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(rsaKey.toRSAPublicKey())
                     .signatureAlgorithm(SignatureAlgorithm.RS256)
                     .build();
-            // 기본 검증(만료시간 등) + 발급자(iss) 검증
-            decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.issuer()));
+            // 기본 검증(만료시간 등) + 발급자(iss) 검증 + 추가 규칙(AccessTokenValidator 빈)
+            List<OAuth2TokenValidator<Jwt>> validators = new ArrayList<>();
+            validators.add(JwtValidators.createDefaultWithIssuer(properties.issuer()));
+            validators.addAll(extraValidators);
+            decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(validators));
             return decoder;
         } catch (JOSEException e) {
             throw new IllegalStateException("JWT 공개키를 읽을 수 없습니다.", e);

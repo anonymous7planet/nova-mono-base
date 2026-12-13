@@ -135,6 +135,9 @@ openssl rsa -pubout -in secrets/jwt-private.pem -out secrets/jwt-public.pem     
 - JWT `sub` = 회원 **UUID** (내부 PK 는 노출하지 않음), `roles` = 권한
 - Refresh Token 은 DB 에 **SHA-256 해시**만 저장
 - Swagger: 오른쪽 위 **Authorize** 에 accessToken 입력
+- **Access Token 즉시 무효화**: 토큰에 회원의 "토큰 버전"(`ver`)을 넣고, 요청마다 DB 의 버전과 비교
+  - 비밀번호 변경·탈퇴·권한/상태 변경 시 버전이 올라가 **예전 토큰은 만료 전이라도 바로 401 C011**
+  - 요청마다 회원 1건 조회 비용이 있음. 추가 검증 규칙은 `AccessTokenValidator` 를 구현한 빈으로 붙임
 - **로그인 실패 잠금**: 연속 5번 틀리면 15분 잠금(423 A005). 성공하면 실패 횟수 초기화. 관리자는 `POST /api/v1/members/{uuid}/unlock` 으로 바로 해제
   - 설정: `app.auth.login-lock.max-attempts`, `app.auth.login-lock.lock-duration`
 

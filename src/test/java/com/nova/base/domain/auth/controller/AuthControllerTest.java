@@ -1,5 +1,6 @@
 package com.nova.base.domain.auth.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -152,6 +153,14 @@ class AuthControllerTest {
                 .andExpect(status().isUnauthorized());
         postJson("/api/v1/auth/login", Map.of("email", EMAIL, "password", newPassword), null)
                 .andExpect(status().isOk());
+
+        // 만료 전이라도 예전 Access Token 은 바로 거부 (토큰 버전 불일치)
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                "Bearer " + tokens.path("accessToken").asText()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("C011"));
     }
 
     @Test
@@ -192,6 +201,23 @@ class AuthControllerTest {
                         Map.of("refreshToken", tokens.path("refreshToken").asText()),
                         null)
                 .andExpect(jsonPath("$.error.code").value("A002"));
+
+        // Refresh Token 은 삭제 이벤트 리스너가 모두 지웠다
+        Integer tokenCount = jdbcTemplate.queryForObject(
+                "select count(*) from refresh_token t join member m on t.member_id = m.id where m.deleted_at is not null",
+                Integer.class);
+        assertThat(tokenCount).isZero();
+
+        // 탈퇴 전에 받은 Access Token 도 바로 거부
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                "Bearer " + tokens.path("accessToken").asText()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("C011"));
+
+        // 같은 이메일로 다시 가입 가능
+        signUp();
     }
 
     @Test

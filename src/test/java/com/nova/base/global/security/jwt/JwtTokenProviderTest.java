@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -59,6 +60,18 @@ class JwtTokenProviderTest {
     }
 
     @Test
+    @DisplayName("추가 클레임(예: 토큰 버전 ver)을 넣을 수 있다")
+    void extraClaims() {
+        JwtProperties props = props("nova");
+        JwtConfig config = new JwtConfig(props);
+        String token = provider(config, props, Clock.systemUTC())
+                .createAccessToken("member-uuid", "a@nova.com", List.of("USER"), Map.of("ver", 3));
+
+        assertThat(config.jwtDecoder(List.of()).decode(token).<Long>getClaim("ver"))
+                .isEqualTo(3L);
+    }
+
+    @Test
     @DisplayName("발급한 토큰을 검증하면 sub·email·roles·iss 가 들어 있고, 헤더는 RS256 + kid")
     void createAndDecode() throws Exception {
         JwtProperties props = props("nova");
@@ -66,7 +79,7 @@ class JwtTokenProviderTest {
         String token = provider(config, props, Clock.systemUTC())
                 .createAccessToken("member-uuid", "hong@nova.com", List.of("USER"));
 
-        Jwt jwt = config.jwtDecoder().decode(token);
+        Jwt jwt = config.jwtDecoder(List.of()).decode(token);
 
         assertThat(jwt.getSubject()).isEqualTo("member-uuid");
         assertThat(jwt.getClaimAsString("email")).isEqualTo("hong@nova.com");
@@ -93,7 +106,7 @@ class JwtTokenProviderTest {
         String token = provider(config, props, Clock.systemUTC())
                 .createAccessToken("member-uuid", "a@nova.com", List.of("USER"));
 
-        assertThat(config.jwtDecoder().decode(token).getSubject()).isEqualTo("member-uuid");
+        assertThat(config.jwtDecoder(List.of()).decode(token).getSubject()).isEqualTo("member-uuid");
         assertThat(new JwtConfig(props).jwtKeyId()).isEqualTo(config.jwtKeyId());
     }
 
@@ -133,7 +146,7 @@ class JwtTokenProviderTest {
         Clock past = Clock.fixed(Instant.now().minus(Duration.ofHours(1)), ZoneOffset.UTC);
         String token = provider(config, props, past).createAccessToken("member-uuid", "a@nova.com", List.of("USER"));
 
-        JwtDecoder decoder = config.jwtDecoder();
+        JwtDecoder decoder = config.jwtDecoder(List.of());
 
         assertThatThrownBy(() -> decoder.decode(token)).isInstanceOf(JwtValidationException.class);
     }
@@ -150,7 +163,7 @@ class JwtTokenProviderTest {
         String token = provider(new JwtConfig(other), other, Clock.systemUTC())
                 .createAccessToken("member-uuid", "a@nova.com", List.of("USER"));
 
-        JwtDecoder decoder = new JwtConfig(props("nova", privateLocation, publicLocation)).jwtDecoder();
+        JwtDecoder decoder = new JwtConfig(props("nova", privateLocation, publicLocation)).jwtDecoder(List.of());
 
         assertThatThrownBy(() -> decoder.decode(token)).isInstanceOf(JwtValidationException.class);
     }
@@ -162,7 +175,7 @@ class JwtTokenProviderTest {
         String token = provider(new JwtConfig(props), props, Clock.systemUTC())
                 .createAccessToken("member-uuid", "a@nova.com", List.of("USER"));
 
-        JwtDecoder decoder = new JwtConfig(props("nova")).jwtDecoder(); // 새 임시 키
+        JwtDecoder decoder = new JwtConfig(props("nova")).jwtDecoder(List.of()); // 새 임시 키
 
         assertThatThrownBy(() -> decoder.decode(token)).isInstanceOf(BadJwtException.class);
     }

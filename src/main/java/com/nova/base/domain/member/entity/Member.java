@@ -72,6 +72,10 @@ public class Member extends BaseEntity {
     @Column(name = "login_fail_count", nullable = false)
     private int loginFailCount;
 
+    /** Access Token 버전. 올리면 그 전에 발급된 토큰이 모두 무효가 된다 */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion;
+
     /** 이 시각까지 로그인 잠금. null 이면 잠기지 않음 */
     @Column(name = "locked_until")
     private LocalDateTime lockedUntil;
@@ -89,6 +93,10 @@ public class Member extends BaseEntity {
     }
 
     public void update(String name, Gender gender, MemberStatus status, MemberRole role) {
+        // 권한·상태가 바뀌면 기존 토큰(예전 권한이 들어 있음)을 바로 무효화
+        if (this.status != status || this.role != role) {
+            revokeTokens();
+        }
         this.name = name;
         this.gender = gender;
         this.status = status;
@@ -108,11 +116,18 @@ public class Member extends BaseEntity {
         this.password = "";
         this.status = MemberStatus.INACTIVE;
         resetLoginFailure();
+        revokeTokens();
     }
 
-    /** 비밀번호 변경 (암호화된 값만 받는다) */
+    /** 비밀번호 변경 (암호화된 값만 받는다). 기존 Access Token 도 무효화 */
     public void changePassword(String encodedPassword) {
         this.password = encodedPassword;
+        revokeTokens();
+    }
+
+    /** 지금까지 발급된 Access Token 을 모두 무효화 */
+    public void revokeTokens() {
+        tokenVersion++;
     }
 
     /** now 기준으로 로그인이 잠겨 있는지 */

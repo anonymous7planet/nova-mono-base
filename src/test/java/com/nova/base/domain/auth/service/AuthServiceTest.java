@@ -31,6 +31,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -99,7 +100,7 @@ class AuthServiceTest {
     }
 
     private void givenAccessToken() {
-        given(jwtTokenProvider.createAccessToken(anyString(), anyString(), any()))
+        given(jwtTokenProvider.createAccessToken(anyString(), anyString(), any(), any()))
                 .willReturn("access.jwt");
         given(jwtTokenProvider.accessTokenTtlSeconds()).willReturn(1800L);
     }
@@ -123,7 +124,7 @@ class AuthServiceTest {
                     .isEqualTo(Duration.ofDays(14).toSeconds());
             then(jwtTokenProvider)
                     .should()
-                    .createAccessToken(member.getUuid().toString(), "hong@nova.com", List.of("USER"));
+                    .createAccessToken(member.getUuid().toString(), "hong@nova.com", List.of("USER"), Map.of("ver", 0));
 
             ArgumentCaptor<RefreshToken> saved = ArgumentCaptor.forClass(RefreshToken.class);
             then(refreshTokenRepository).should().save(saved.capture());
@@ -350,7 +351,7 @@ class AuthServiceTest {
             assertThatThrownBy(() -> authService.refresh("old"))
                     .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(AuthErrorCode.EXPIRED_REFRESH_TOKEN));
             then(refreshTokenRepository).should().delete(old);
-            then(jwtTokenProvider).should(never()).createAccessToken(any(), any(), any());
+            then(jwtTokenProvider).should(never()).createAccessToken(any(), any(), any(), any());
         }
     }
 
