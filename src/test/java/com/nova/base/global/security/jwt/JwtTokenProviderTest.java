@@ -1,14 +1,9 @@
 package com.nova.base.global.security.jwt;
 
-import com.nimbusds.jose.JWSObject;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.springframework.security.oauth2.jwt.BadJwtException;
-import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.security.oauth2.jwt.JwtDecoder;
-import org.springframework.security.oauth2.jwt.JwtValidationException;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.nimbusds.jose.JWSObject;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.KeyPair;
@@ -19,9 +14,13 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Base64;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtValidationException;
 
 /**
  * JWT(RS256) 발급·검증 단위 테스트 (스프링 컨텍스트 없이 설정 클래스를 직접 생성).
@@ -84,8 +83,10 @@ class JwtTokenProviderTest {
     @DisplayName("PEM 파일(개인키 PKCS#8 + 공개키 X.509)로 설정하면 그 키로 서명·검증, kid 는 항상 같다")
     void loadFromPemFiles() throws Exception {
         KeyPair keyPair = newKeyPair(2048);
-        String privateLocation = writePem("private.pem", "PRIVATE KEY", keyPair.getPrivate().getEncoded());
-        String publicLocation = writePem("public.pem", "PUBLIC KEY", keyPair.getPublic().getEncoded());
+        String privateLocation =
+                writePem("private.pem", "PRIVATE KEY", keyPair.getPrivate().getEncoded());
+        String publicLocation =
+                writePem("public.pem", "PUBLIC KEY", keyPair.getPublic().getEncoded());
         JwtProperties props = props("nova", privateLocation, publicLocation);
 
         JwtConfig config = new JwtConfig(props);
@@ -104,7 +105,8 @@ class JwtTokenProviderTest {
         var key = config.publicJwkSet().getKeys().getFirst();
 
         assertThat(key.isPrivate()).isFalse();
-        assertThat(key.toJSONObject()).containsKeys("kty", "n", "e", "kid", "alg", "use")
+        assertThat(key.toJSONObject())
+                .containsKeys("kty", "n", "e", "kid", "alg", "use")
                 .doesNotContainKeys("d", "p", "q", "dp", "dq", "qi");
     }
 
@@ -117,7 +119,8 @@ class JwtTokenProviderTest {
                 .createAccessToken("member-uuid", "a@nova.com", List.of("USER"));
 
         var publicKey = issuer.publicJwkSet().getKeys().getFirst().toRSAKey().toRSAPublicKey();
-        JwtDecoder otherService = org.springframework.security.oauth2.jwt.NimbusJwtDecoder.withPublicKey(publicKey).build();
+        JwtDecoder otherService = org.springframework.security.oauth2.jwt.NimbusJwtDecoder.withPublicKey(publicKey)
+                .build();
 
         assertThat(otherService.decode(token).getSubject()).isEqualTo("member-uuid");
     }
@@ -139,8 +142,10 @@ class JwtTokenProviderTest {
     @DisplayName("발급자(iss)가 다르면 거부된다")
     void wrongIssuer() throws Exception {
         KeyPair keyPair = newKeyPair(2048);
-        String privateLocation = writePem("private.pem", "PRIVATE KEY", keyPair.getPrivate().getEncoded());
-        String publicLocation = writePem("public.pem", "PUBLIC KEY", keyPair.getPublic().getEncoded());
+        String privateLocation =
+                writePem("private.pem", "PRIVATE KEY", keyPair.getPrivate().getEncoded());
+        String publicLocation =
+                writePem("public.pem", "PUBLIC KEY", keyPair.getPublic().getEncoded());
         JwtProperties other = props("other-service", privateLocation, publicLocation);
         String token = provider(new JwtConfig(other), other, Clock.systemUTC())
                 .createAccessToken("member-uuid", "a@nova.com", List.of("USER"));
@@ -165,8 +170,10 @@ class JwtTokenProviderTest {
     @Test
     @DisplayName("개인키·공개키가 서로 다른 쌍이면 시작 실패")
     void mismatchedPair() throws Exception {
-        String privateLocation = writePem("a.pem", "PRIVATE KEY", newKeyPair(2048).getPrivate().getEncoded());
-        String publicLocation = writePem("b.pem", "PUBLIC KEY", newKeyPair(2048).getPublic().getEncoded());
+        String privateLocation =
+                writePem("a.pem", "PRIVATE KEY", newKeyPair(2048).getPrivate().getEncoded());
+        String publicLocation =
+                writePem("b.pem", "PUBLIC KEY", newKeyPair(2048).getPublic().getEncoded());
 
         assertThatThrownBy(() -> new JwtConfig(props("nova", privateLocation, publicLocation)))
                 .isInstanceOf(IllegalStateException.class)
@@ -176,7 +183,8 @@ class JwtTokenProviderTest {
     @Test
     @DisplayName("키 위치를 하나만 설정하면 시작 실패")
     void onlyOneLocation() throws Exception {
-        String privateLocation = writePem("a.pem", "PRIVATE KEY", newKeyPair(2048).getPrivate().getEncoded());
+        String privateLocation =
+                writePem("a.pem", "PRIVATE KEY", newKeyPair(2048).getPrivate().getEncoded());
 
         assertThatThrownBy(() -> new JwtConfig(props("nova", privateLocation, null)))
                 .isInstanceOf(IllegalStateException.class)

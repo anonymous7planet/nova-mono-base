@@ -10,6 +10,7 @@ import com.nova.base.global.common.response.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
@@ -22,8 +23,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.UUID;
 
 @Tag(name = "회원", description = "회원 CRUD 예시 API (회원가입은 누구나, 나머지는 ADMIN)")
 @RestController
@@ -54,8 +53,8 @@ public class MemberController {
 
     @Operation(summary = "회원 수정")
     @PutMapping("/{uuid}")
-    public ApiResponse<MemberResponse> update(@PathVariable UUID uuid,
-                                              @RequestBody @Valid MemberUpdateRequest request) {
+    public ApiResponse<MemberResponse> update(
+            @PathVariable UUID uuid, @RequestBody @Valid MemberUpdateRequest request) {
         return ApiResponse.ok(memberService.update(uuid, request));
     }
 

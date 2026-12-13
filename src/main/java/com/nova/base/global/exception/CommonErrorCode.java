@@ -10,7 +10,6 @@ import org.springframework.http.HttpStatus;
 @Getter
 @RequiredArgsConstructor
 public enum CommonErrorCode implements ErrorCode {
-
     INVALID_INPUT(HttpStatus.BAD_REQUEST, "C001", "입력값이 올바르지 않습니다."),
     INVALID_TYPE(HttpStatus.BAD_REQUEST, "C002", "입력값의 형식이 올바르지 않습니다."),
     MISSING_PARAMETER(HttpStatus.BAD_REQUEST, "C003", "필수 파라미터가 없습니다."),

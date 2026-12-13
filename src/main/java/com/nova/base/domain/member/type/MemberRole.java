@@ -9,7 +9,6 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum MemberRole implements CommonCode {
-
     USER("USER", "일반 사용자"),
     ADMIN("ADMIN", "관리자");
 

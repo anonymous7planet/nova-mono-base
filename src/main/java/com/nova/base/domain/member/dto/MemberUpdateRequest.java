@@ -15,16 +15,11 @@ public record MemberUpdateRequest(
         @Size(max = 50, message = "이름은 50자 이하여야 합니다.")
         String name,
 
-        @Schema(description = "성별 (공통코드 Gender)", example = "FEMALE")
-        @NotNull(message = "성별은 필수입니다.")
+        @Schema(description = "성별 (공통코드 Gender)", example = "FEMALE") @NotNull(message = "성별은 필수입니다.")
         Gender gender,
 
-        @Schema(description = "상태 (공통코드 MemberStatus)", example = "ACTIVE")
-        @NotNull(message = "상태는 필수입니다.")
+        @Schema(description = "상태 (공통코드 MemberStatus)", example = "ACTIVE") @NotNull(message = "상태는 필수입니다.")
         MemberStatus status,
 
-        @Schema(description = "권한 (공통코드 MemberRole)", example = "USER")
-        @NotNull(message = "권한은 필수입니다.")
-        MemberRole role
-) {
-}
+        @Schema(description = "권한 (공통코드 MemberRole)", example = "USER") @NotNull(message = "권한은 필수입니다.")
+        MemberRole role) {}

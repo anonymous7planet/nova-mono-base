@@ -7,8 +7,7 @@ public final class MaskingUtils {
 
     private static final char MASK = '*';
 
-    private MaskingUtils() {
-    }
+    private MaskingUtils() {}
 
     /** hong@nova.com → ho**@nova.com */
     public static String maskEmail(String email) {

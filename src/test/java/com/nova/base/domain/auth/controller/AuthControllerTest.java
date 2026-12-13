@@ -1,7 +1,14 @@
 package com.nova.base.domain.auth.controller;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.nova.base.domain.member.dto.MemberCreateRequest;
 import com.nova.base.domain.member.type.Gender;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -17,14 +24,6 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-
-import java.util.Map;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * 인증 흐름 통합 테스트: 회원가입 → 로그인 → 내 정보 → 재발급 → 로그아웃.
@@ -67,7 +66,9 @@ class AuthControllerTest {
     private JsonNode login() throws Exception {
         String body = postJson("/api/v1/auth/login", Map.of("email", EMAIL, "password", PASSWORD), null)
                 .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
         return jsonMapper.readTree(body).path("data");
     }
 
@@ -173,7 +174,6 @@ class AuthControllerTest {
     @Test
     @DisplayName("로그아웃은 Access Token 이 필요 → 없으면 401")
     void logoutRequiresAuth() throws Exception {
-        postJson("/api/v1/auth/logout", Map.of("refreshToken", "x"), null)
-                .andExpect(status().isUnauthorized());
+        postJson("/api/v1/auth/logout", Map.of("refreshToken", "x"), null).andExpect(status().isUnauthorized());
     }
 }

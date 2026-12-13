@@ -1,15 +1,14 @@
 package com.nova.base.global.filter;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.slf4j.MDC;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
-
-import java.util.concurrent.atomic.AtomicReference;
-
-import static org.assertj.core.api.Assertions.assertThat;
 
 class TraceIdFilterTest {
 
@@ -50,6 +49,8 @@ class TraceIdFilterTest {
     @Test
     @DisplayName("이상한 문자가 섞인 헤더는 무시하고 새로 만든다 (로그 위조 방지)")
     void rejectInvalid() {
-        assertThat(TraceIdFilter.resolveTraceId("abc\nFAKE LOG")).isNotEqualTo("abc\nFAKE LOG").hasSize(16);
+        assertThat(TraceIdFilter.resolveTraceId("abc\nFAKE LOG"))
+                .isNotEqualTo("abc\nFAKE LOG")
+                .hasSize(16);
     }
 }

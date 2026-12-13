@@ -2,6 +2,11 @@ package com.nova.base.global.common.code;
 
 import com.nova.base.global.exception.CommonErrorCode;
 import com.nova.base.global.exception.NotFoundException;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.BeanFactory;
 import org.springframework.beans.factory.annotation.AnnotatedBeanDefinition;
@@ -10,12 +15,6 @@ import org.springframework.context.annotation.ClassPathScanningCandidateComponen
 import org.springframework.core.type.filter.AssignableTypeFilter;
 import org.springframework.stereotype.Component;
 import org.springframework.util.ClassUtils;
-
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 
 /**
  * 애플리케이션 패키지에서 CommonCode 를 구현한 enum 을 모두 찾아 보관한다.
@@ -62,8 +61,10 @@ public class CommonCodeRegistry {
                 Class<?> type = ClassUtils.resolveClassName(bd.getBeanClassName(), classLoader);
                 if (type.isEnum() && CommonCode.class.isAssignableFrom(type)) {
                     List<CodeResponse> values = Arrays.stream(type.getEnumConstants())
-                            .map(e -> new CodeResponse(((Enum<?>) e).name(),
-                                    ((CommonCode) e).getCode(), ((CommonCode) e).getDescription()))
+                            .map(e -> new CodeResponse(
+                                    ((Enum<?>) e).name(),
+                                    ((CommonCode) e).getCode(),
+                                    ((CommonCode) e).getDescription()))
                             .toList();
                     result.put(type.getSimpleName(), values);
                 }

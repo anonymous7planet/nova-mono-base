@@ -3,9 +3,8 @@ package com.nova.base.global.common.response;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.nova.base.global.exception.ErrorCode;
 import com.nova.base.global.filter.TraceIdFilter;
-import org.slf4j.MDC;
-
 import java.util.List;
+import org.slf4j.MDC;
 
 /**
  * 실패 응답의 error 부분.
@@ -39,6 +38,5 @@ public record ErrorResponse(String code, String message, String traceId, List<Fi
      * @param rejectedValue 사용자가 보낸 값
      * @param reason        실패 이유
      */
-    public record FieldErrorDetail(String field, Object rejectedValue, String reason) {
-    }
+    public record FieldErrorDetail(String field, Object rejectedValue, String reason) {}
 }

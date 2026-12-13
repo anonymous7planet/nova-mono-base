@@ -20,8 +20,18 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build & Test
+      - name: Build & Test (서식·커버리지 검사 포함)
         run: ./gradlew build --no-daemon
+
+      - name: 테스트·커버리지 리포트 업로드
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            build/reports/tests/test
+            build/reports/jacoco/test/html
+          retention-days: 14
 
   docker:
     runs-on: ubuntu-latest

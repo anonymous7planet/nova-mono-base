@@ -1,8 +1,7 @@
 package com.nova.base.domain.auth.service;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * 로그인 실패 잠금 정책 (app.auth.login-lock).

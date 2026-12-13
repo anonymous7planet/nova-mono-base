@@ -14,8 +14,7 @@ public record TokenResponse(
         String accessToken,
         @Schema(example = "1800") long accessTokenExpiresIn,
         String refreshToken,
-        @Schema(example = "1209600") long refreshTokenExpiresIn
-) {
+        @Schema(example = "1209600") long refreshTokenExpiresIn) {
     public static TokenResponse bearer(String accessToken, long accessTtl, String refreshToken, long refreshTtl) {
         return new TokenResponse("Bearer", accessToken, accessTtl, refreshToken, refreshTtl);
     }

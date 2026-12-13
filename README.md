@@ -207,6 +207,23 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 | `SecurityConfigTest` | 접근 허용/차단, CORS |
 | `PageRequestDtoTest`, `CommonCodeTest`, `TraceIdFilterTest`, `*UtilsTest` | 공통 기능 단위 테스트 |
 
+### 커버리지 (JaCoCo)
+
+- 테스트를 실행하면 리포트가 `build/reports/jacoco/test/html/index.html` 에 만들어집니다. 브라우저로 열어 보세요.
+- **라인 커버리지 80% 미만이면 `./gradlew build` 가 실패**합니다. 기준은 `build.gradle.kts` 의 `minimum` 에서 바꿉니다.
+- CI 에서는 실행 결과 화면의 **Artifacts → reports** 에서 리포트를 내려받을 수 있습니다.
+
+### 코드 서식 (Spotless)
+
+| 명령 | 하는 일 |
+|---|---|
+| `./gradlew spotlessApply` | 서식을 자동으로 맞춤 (**커밋 전에 실행**) |
+| `./gradlew spotlessCheck` | 서식만 검사 (`build` 에 포함, 어긋나면 실패) |
+
+- 규칙: palantir-java-format (4칸 들여쓰기, 120자), 안 쓰는 import 제거, 줄 끝 공백 제거
+- IntelliJ: 플러그인 **palantir-java-format** 을 설치하면 `Ctrl + Alt + L` 정렬이 같은 규칙으로 동작합니다.
+  설치하지 않았다면 커밋 전에 Gradle 창 → `Tasks > spotless > spotlessApply` 를 더블클릭하세요.
+
 ### 실제 MySQL 테스트 (Testcontainers)
 
 - 테스트할 때 Docker 로 MySQL 8.4 를 잠깐 띄웠다가 끕니다. H2 에서는 안 보이는 MySQL 전용 오류를 잡습니다.

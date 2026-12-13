@@ -1,11 +1,16 @@
 package com.nova.base;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.nova.base.domain.auth.entity.RefreshToken;
 import com.nova.base.domain.auth.repository.RefreshTokenRepository;
 import com.nova.base.domain.member.entity.Member;
 import com.nova.base.domain.member.repository.MemberRepository;
 import com.nova.base.domain.member.type.Gender;
 import com.nova.base.support.MySqlTestcontainersConfig;
+import java.time.LocalDateTime;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,12 +21,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.junit.jupiter.Testcontainers;
-
-import java.time.LocalDateTime;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * 실제 MySQL(Testcontainers) 로 Flyway SQL 과 JPA 매핑을 검증한다.
@@ -65,8 +64,8 @@ class MySqlIntegrationTest {
                 .extracting(Member::getEmail)
                 .containsExactly("mysql@nova.com");
 
-        String storedUuid = jdbcTemplate.queryForObject(
-                "select uuid from member where id = ?", String.class, saved.getId());
+        String storedUuid =
+                jdbcTemplate.queryForObject("select uuid from member where id = ?", String.class, saved.getId());
         assertThat(storedUuid).isEqualTo(saved.getUuid().toString());
     }
 
@@ -83,8 +82,8 @@ class MySqlIntegrationTest {
     @DisplayName("회원을 지우면 Refresh Token 도 함께 지워진다 (ON DELETE CASCADE)")
     void refreshTokenCascadeDelete() {
         Member saved = memberRepository.saveAndFlush(member("cascade@nova.com"));
-        refreshTokenRepository.saveAndFlush(
-                new RefreshToken(saved.getId(), "a".repeat(64), LocalDateTime.now().plusDays(1)));
+        refreshTokenRepository.saveAndFlush(new RefreshToken(
+                saved.getId(), "a".repeat(64), LocalDateTime.now().plusDays(1)));
 
         jdbcTemplate.update("delete from member where id = ?", saved.getId());
 

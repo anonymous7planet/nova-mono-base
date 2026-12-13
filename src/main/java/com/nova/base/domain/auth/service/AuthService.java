@@ -13,16 +13,15 @@ import com.nova.base.global.exception.UnauthorizedException;
 import com.nova.base.global.security.jwt.JwtProperties;
 import com.nova.base.global.security.jwt.JwtTokenProvider;
 import com.nova.base.global.util.HashUtils;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.Clock;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
 
 /**
  * 로그인 · 토큰 재발급 · 로그아웃.
@@ -55,7 +54,8 @@ public class AuthService {
     @Transactional(noRollbackFor = UnauthorizedException.class)
     public TokenResponse login(LoginRequest request) {
         // 없는 이메일도 같은 에러(A001)로 응답해 가입 여부를 숨긴다
-        Member member = memberRepository.findByEmail(request.email())
+        Member member = memberRepository
+                .findByEmail(request.email())
                 .orElseThrow(() -> new UnauthorizedException(AuthErrorCode.INVALID_CREDENTIALS));
 
         LocalDateTime now = now();
@@ -78,7 +78,8 @@ public class AuthService {
     }
 
     public TokenResponse refresh(String rawRefreshToken) {
-        RefreshToken saved = refreshTokenRepository.findByTokenHash(HashUtils.sha256Hex(rawRefreshToken))
+        RefreshToken saved = refreshTokenRepository
+                .findByTokenHash(HashUtils.sha256Hex(rawRefreshToken))
                 .orElseThrow(() -> new UnauthorizedException(AuthErrorCode.INVALID_REFRESH_TOKEN));
 
         // 한 번 쓴 토큰은 무조건 삭제 (재사용 방지)
@@ -87,7 +88,8 @@ public class AuthService {
             throw new UnauthorizedException(AuthErrorCode.EXPIRED_REFRESH_TOKEN);
         }
 
-        Member member = memberRepository.findById(saved.getMemberId())
+        Member member = memberRepository
+                .findById(saved.getMemberId())
                 .orElseThrow(() -> new UnauthorizedException(AuthErrorCode.INVALID_REFRESH_TOKEN));
         checkActive(member);
         return issueTokens(member);
@@ -95,8 +97,10 @@ public class AuthService {
 
     /** 본인의 Refresh Token 만 삭제한다. 이미 없으면 그냥 성공 처리 (여러 번 호출해도 안전) */
     public void logout(UUID memberUuid, String rawRefreshToken) {
-        refreshTokenRepository.findByTokenHash(HashUtils.sha256Hex(rawRefreshToken))
-                .filter(token -> memberRepository.findById(token.getMemberId())
+        refreshTokenRepository
+                .findByTokenHash(HashUtils.sha256Hex(rawRefreshToken))
+                .filter(token -> memberRepository
+                        .findById(token.getMemberId())
                         .map(m -> m.getUuid().equals(memberUuid))
                         .orElse(false))
                 .ifPresent(refreshTokenRepository::delete);
@@ -104,13 +108,13 @@ public class AuthService {
 
     private TokenResponse issueTokens(Member member) {
         String accessToken = jwtTokenProvider.createAccessToken(
-                member.getUuid().toString(), member.getEmail(), List.of(member.getRole().getCode()));
+                member.getUuid().toString(),
+                member.getEmail(),
+                List.of(member.getRole().getCode()));
 
         String rawRefreshToken = HashUtils.randomUrlSafe(REFRESH_TOKEN_BYTES);
         refreshTokenRepository.save(new RefreshToken(
-                member.getId(),
-                HashUtils.sha256Hex(rawRefreshToken),
-                now().plus(jwtProperties.refreshTokenTtl())));
+                member.getId(), HashUtils.sha256Hex(rawRefreshToken), now().plus(jwtProperties.refreshTokenTtl())));
 
         return TokenResponse.bearer(
                 accessToken, jwtTokenProvider.accessTokenTtlSeconds(),
@@ -126,5 +130,4 @@ public class AuthService {
     private LocalDateTime now() {
         return LocalDateTime.now(clock);
     }
-
 }

@@ -2,6 +2,8 @@ plugins {
     java
     id("org.springframework.boot") version "4.2.0"
     id("io.spring.dependency-management") version "1.1.7"
+    jacoco                                               // 테스트 커버리지 측정
+    id("com.diffplug.spotless") version "8.12.0"         // 코드 서식 자동 정렬
 }
 
 group = "com.nova"
@@ -77,4 +79,66 @@ tasks.withType<Test> {
         events("skipped", "failed")   // 건너뛴(Docker 없음) / 실패한 테스트를 콘솔에 표시
     }
     systemProperty("file.encoding", "UTF-8")
+}
+
+// ── 테스트 커버리지 (JaCoCo) ─────────────────────────────────
+// 리포트: build/reports/jacoco/test/html/index.html
+jacoco {
+    toolVersion = "0.8.16"
+}
+
+val coverageExcludes = listOf(
+    "**/NovaBaseApplication*",
+)
+
+tasks.test {
+    finalizedBy(tasks.jacocoTestReport)
+}
+
+tasks.jacocoTestReport {
+    dependsOn(tasks.test)
+    reports {
+        html.required = true
+        xml.required = true
+    }
+    classDirectories.setFrom(files(classDirectories.files.map { fileTree(it) { exclude(coverageExcludes) } }))
+}
+
+tasks.jacocoTestCoverageVerification {
+    dependsOn(tasks.test)
+    classDirectories.setFrom(files(classDirectories.files.map { fileTree(it) { exclude(coverageExcludes) } }))
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                minimum = "0.80".toBigDecimal()   // 라인 커버리지 80% 미만이면 빌드 실패
+            }
+        }
+    }
+}
+
+tasks.check {
+    dependsOn(tasks.jacocoTestCoverageVerification)
+}
+
+// ── 코드 서식 (Spotless) ─────────────────────────────────────
+// 검사: ./gradlew spotlessCheck   자동 정렬: ./gradlew spotlessApply
+spotless {
+    java {
+        target("src/**/*.java")
+        palantirJavaFormat("2.103.0")     // 4칸 들여쓰기, 120자 (IntelliJ 기본 스타일과 비슷)
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+    kotlinGradle {
+        target("*.gradle.kts")
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+    format("misc") {
+        target("*.md", "*.yml", "*.yaml", ".gitignore", ".dockerignore", "src/**/*.yml", "src/**/*.sql", "src/**/*.xml")
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
 }

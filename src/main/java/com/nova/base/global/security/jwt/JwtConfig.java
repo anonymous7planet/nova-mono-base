@@ -5,6 +5,15 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.KeyUse;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
+import java.io.IOException;
+import java.io.InputStream;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.NoSuchAlgorithmException;
+import java.security.interfaces.RSAPrivateCrtKey;
+import java.security.interfaces.RSAPrivateKey;
+import java.security.interfaces.RSAPublicKey;
+import java.time.Clock;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
@@ -23,16 +32,6 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.util.StringUtils;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.security.KeyPair;
-import java.security.KeyPairGenerator;
-import java.security.NoSuchAlgorithmException;
-import java.security.interfaces.RSAPrivateCrtKey;
-import java.security.interfaces.RSAPrivateKey;
-import java.security.interfaces.RSAPublicKey;
-import java.time.Clock;
-
 /**
  * JWT 발급(Encoder)·검증(Decoder) 설정. Spring Security 표준(OAuth2 Resource Server) 방식.
  * <p>
@@ -49,6 +48,7 @@ public class JwtConfig {
 
     /** 토큰 안 권한 목록 클레임 이름 */
     public static final String ROLES_CLAIM = "roles";
+
     private static final int RSA_KEY_SIZE = 2048;
 
     private final JwtProperties properties;
@@ -139,7 +139,9 @@ public class JwtConfig {
                     .algorithm(com.nimbusds.jose.JWSAlgorithm.RS256)
                     .build();
             // kid = 공개키 지문(RFC 7638). 같은 키면 항상 같은 값
-            return new RSAKey.Builder(key).keyID(key.computeThumbprint().toString()).build();
+            return new RSAKey.Builder(key)
+                    .keyID(key.computeThumbprint().toString())
+                    .build();
         } catch (JOSEException e) {
             throw new IllegalStateException("JWT 키 ID 를 만들 수 없습니다.", e);
         }
@@ -152,10 +154,13 @@ public class JwtConfig {
             throw new IllegalStateException("JWT 키 파일이 없습니다: " + location);
         }
         try (InputStream in = resource.getInputStream()) {
-            return (T) (isPrivate ? RsaKeyConverters.pkcs8().convert(in) : RsaKeyConverters.x509().convert(in));
+            return (T)
+                    (isPrivate
+                            ? RsaKeyConverters.pkcs8().convert(in)
+                            : RsaKeyConverters.x509().convert(in));
         } catch (IOException | IllegalArgumentException e) {
-            throw new IllegalStateException("JWT 키 파일 형식이 올바르지 않습니다(" + (isPrivate ? "PKCS#8" : "X.509") + " PEM): "
-                    + location, e);
+            throw new IllegalStateException(
+                    "JWT 키 파일 형식이 올바르지 않습니다(" + (isPrivate ? "PKCS#8" : "X.509") + " PEM): " + location, e);
         }
     }
 
@@ -163,7 +168,7 @@ public class JwtConfig {
     private static void verifyPair(RSAPublicKey publicKey, RSAPrivateKey privateKey) {
         if (!publicKey.getModulus().equals(privateKey.getModulus())
                 || (privateKey instanceof RSAPrivateCrtKey crt
-                && !crt.getPublicExponent().equals(publicKey.getPublicExponent()))) {
+                        && !crt.getPublicExponent().equals(publicKey.getPublicExponent()))) {
             throw new IllegalStateException("JWT 개인키와 공개키가 한 쌍이 아닙니다.");
         }
         if (publicKey.getModulus().bitLength() < RSA_KEY_SIZE) {
@@ -182,6 +187,5 @@ public class JwtConfig {
     }
 
     /** 현재 서명 키 ID */
-    public record JwtKeyId(String value) {
-    }
+    public record JwtKeyId(String value) {}
 }

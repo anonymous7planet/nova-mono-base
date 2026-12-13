@@ -1,8 +1,7 @@
 package com.nova.base.global.security.jwt;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-
 import java.time.Duration;
+import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * JWT 설정값 (application.yml 의 app.jwt.*).
@@ -21,8 +20,7 @@ public record JwtProperties(
         String privateKeyLocation,
         String publicKeyLocation,
         Duration accessTokenTtl,
-        Duration refreshTokenTtl
-) {
+        Duration refreshTokenTtl) {
     public JwtProperties {
         issuer = issuer == null || issuer.isBlank() ? "nova-mono-base" : issuer;
         accessTokenTtl = accessTokenTtl == null ? Duration.ofMinutes(30) : accessTokenTtl;

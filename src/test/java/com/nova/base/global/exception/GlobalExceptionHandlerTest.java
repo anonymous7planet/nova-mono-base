@@ -1,5 +1,10 @@
 package com.nova.base.global.exception;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,11 +18,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * 예외 → 공통 응답 변환 검증. 스프링 전체를 띄우지 않고 테스트용 컨트롤러로 빠르게 확인한다.
@@ -121,12 +121,10 @@ class GlobalExceptionHandlerTest {
         }
 
         @PostMapping("/test/valid")
-        void valid(@RequestBody @Valid TestRequest request) {
-        }
+        void valid(@RequestBody @Valid TestRequest request) {}
 
         @GetMapping("/test/param")
-        void param(@RequestParam Integer number) {
-        }
+        void param(@RequestParam Integer number) {}
 
         @GetMapping("/test/error")
         void error() {
@@ -134,6 +132,5 @@ class GlobalExceptionHandlerTest {
         }
     }
 
-    record TestRequest(@NotBlank(message = "이름은 필수입니다.") String name) {
-    }
+    record TestRequest(@NotBlank(message = "이름은 필수입니다.") String name) {}
 }

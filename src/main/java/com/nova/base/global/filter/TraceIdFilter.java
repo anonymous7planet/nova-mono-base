@@ -4,6 +4,9 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.UUID;
+import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
 import org.springframework.core.Ordered;
@@ -11,10 +14,6 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import java.io.IOException;
-import java.util.UUID;
-import java.util.regex.Pattern;
 
 /**
  * 요청마다 추적 번호(traceId)를 붙이는 필터.
@@ -48,14 +47,19 @@ public class TraceIdFilter extends OncePerRequestFilter {
         try {
             chain.doFilter(request, response);
         } finally {
-            log.info("{} {} -> {} ({}ms)", request.getMethod(), request.getRequestURI(),
-                    response.getStatus(), System.currentTimeMillis() - start);
+            log.info(
+                    "{} {} -> {} ({}ms)",
+                    request.getMethod(),
+                    request.getRequestURI(),
+                    response.getStatus(),
+                    System.currentTimeMillis() - start);
             MDC.remove(TRACE_ID);
         }
     }
 
     static String resolveTraceId(String headerValue) {
-        if (StringUtils.hasText(headerValue) && VALID_TRACE_ID.matcher(headerValue).matches()) {
+        if (StringUtils.hasText(headerValue)
+                && VALID_TRACE_ID.matcher(headerValue).matches()) {
             return headerValue;
         }
         return UUID.randomUUID().toString().replace("-", "").substring(0, 16);

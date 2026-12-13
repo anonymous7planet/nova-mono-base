@@ -1,5 +1,15 @@
 package com.nova.base.domain.member.controller;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.nova.base.domain.member.dto.MemberCreateRequest;
 import com.nova.base.domain.member.dto.MemberUpdateRequest;
 import com.nova.base.domain.member.type.Gender;
@@ -18,16 +28,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * 회원 API 통합 테스트. 실제 스프링 + H2 DB 로 요청→응답 전체 흐름을 확인한다.
@@ -98,9 +98,11 @@ class MemberControllerTest {
     @Test
     @DisplayName("회원가입 실패: 없는 공통코드 값 → 400")
     void signUpInvalidEnum() throws Exception {
-        mockMvc.perform(post("/api/v1/members")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"a@nova.com\",\"password\":\"password1234!\",\"name\":\"홍\",\"gender\":\"UNKNOWN\"}"))
+        mockMvc.perform(
+                        post("/api/v1/members")
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        "{\"email\":\"a@nova.com\",\"password\":\"password1234!\",\"name\":\"홍\",\"gender\":\"UNKNOWN\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("C004"));
     }
@@ -128,7 +130,8 @@ class MemberControllerTest {
     @Test
     @DisplayName("단건 조회 실패: 없는 회원 → 404 + M001")
     void getNotFound() throws Exception {
-        mockMvc.perform(get("/api/v1/members/{uuid}", "11111111-1111-1111-1111-111111111111").with(admin()))
+        mockMvc.perform(get("/api/v1/members/{uuid}", "11111111-1111-1111-1111-111111111111")
+                        .with(admin()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error.code").value("M001"));
     }
@@ -148,7 +151,8 @@ class MemberControllerTest {
         signUp("b@nova.com", "홍길순");
         signUp("c@nova.com", "김철수");
 
-        mockMvc.perform(get("/api/v1/members").with(admin())
+        mockMvc.perform(get("/api/v1/members")
+                        .with(admin())
                         .param("keyword", "홍길")
                         .param("page", "1")
                         .param("size", "1"))
@@ -174,7 +178,8 @@ class MemberControllerTest {
         MemberUpdateRequest request =
                 new MemberUpdateRequest("김길동", Gender.FEMALE, MemberStatus.INACTIVE, MemberRole.ADMIN);
 
-        mockMvc.perform(put("/api/v1/members/{uuid}", uuid).with(admin())
+        mockMvc.perform(put("/api/v1/members/{uuid}", uuid)
+                        .with(admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -182,7 +187,7 @@ class MemberControllerTest {
                 .andExpect(jsonPath("$.data.gender").value("FEMALE"))
                 .andExpect(jsonPath("$.data.status").value("INACTIVE"))
                 .andExpect(jsonPath("$.data.role").value("ADMIN"))
-                .andExpect(jsonPath("$.data.createdBy").doesNotExist())   // 회원가입은 비로그인이라 null
+                .andExpect(jsonPath("$.data.createdBy").doesNotExist()) // 회원가입은 비로그인이라 null
                 .andExpect(jsonPath("$.data.updatedBy").value(ADMIN_UUID));
     }
 
@@ -195,7 +200,6 @@ class MemberControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        mockMvc.perform(get("/api/v1/members/{uuid}", uuid).with(admin()))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/members/{uuid}", uuid).with(admin())).andExpect(status().isNotFound());
     }
 }

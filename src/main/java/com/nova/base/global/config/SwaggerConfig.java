@@ -26,11 +26,14 @@ public class SwaggerConfig {
                         .title(appName + " API")
                         .description("Nova 모놀리식 기본 프로젝트 API 문서")
                         .version("v1"))
-                .components(new Components().addSecuritySchemes(BEARER_AUTH, new SecurityScheme()
-                        .type(SecurityScheme.Type.HTTP)
-                        .scheme("bearer")
-                        .bearerFormat("JWT")
-                        .description("로그인 API 로 받은 accessToken 을 입력 (Bearer 는 빼고)")))
+                .components(new Components()
+                        .addSecuritySchemes(
+                                BEARER_AUTH,
+                                new SecurityScheme()
+                                        .type(SecurityScheme.Type.HTTP)
+                                        .scheme("bearer")
+                                        .bearerFormat("JWT")
+                                        .description("로그인 API 로 받은 accessToken 을 입력 (Bearer 는 빼고)")))
                 .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH));
     }
 }

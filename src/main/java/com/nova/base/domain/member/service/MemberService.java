@@ -10,6 +10,7 @@ import com.nova.base.domain.member.repository.MemberRepository;
 import com.nova.base.global.common.response.PageResponse;
 import com.nova.base.global.exception.DuplicateException;
 import com.nova.base.global.exception.NotFoundException;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,8 +18,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -77,7 +76,8 @@ public class MemberService {
 
     /** 외부 ID(UUID) 로 회원 조회. 없으면 NotFoundException(M001) */
     public Member findMember(UUID uuid) {
-        return memberRepository.findByUuid(uuid)
+        return memberRepository
+                .findByUuid(uuid)
                 .orElseThrow(() -> new NotFoundException(MemberErrorCode.MEMBER_NOT_FOUND));
     }
 }

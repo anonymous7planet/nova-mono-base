@@ -26,10 +26,8 @@ public record MemberCreateRequest(
         @Size(max = 50, message = "이름은 50자 이하여야 합니다.")
         String name,
 
-        @Schema(description = "성별 (공통코드 Gender)", example = "MALE")
-        @NotNull(message = "성별은 필수입니다.")
-        Gender gender
-) {
+        @Schema(description = "성별 (공통코드 Gender)", example = "MALE") @NotNull(message = "성별은 필수입니다.")
+        Gender gender) {
     /** @param encodedPassword 암호화된 비밀번호 */
     public Member toEntity(String encodedPassword) {
         return Member.builder()

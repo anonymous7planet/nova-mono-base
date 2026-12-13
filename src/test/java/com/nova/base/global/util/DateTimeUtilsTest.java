@@ -1,13 +1,12 @@
 package com.nova.base.global.util;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 
 class DateTimeUtilsTest {
 
@@ -30,9 +29,7 @@ class DateTimeUtilsTest {
     @Test
     @DisplayName("형식이 틀리면 IllegalArgumentException")
     void parseInvalid() {
-        assertThatThrownBy(() -> DateTimeUtils.parseDate("2026/12/12"))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> DateTimeUtils.parseDateTime(null))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> DateTimeUtils.parseDate("2026/12/12")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> DateTimeUtils.parseDateTime(null)).isInstanceOf(IllegalArgumentException.class);
     }
 }

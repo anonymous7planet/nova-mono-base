@@ -34,7 +34,8 @@ public class PageRequestDto {
     private Integer size = DEFAULT_SIZE;
 
     @Schema(description = "정렬 (필드,방향)", example = "createdAt,desc")
-    @Pattern(regexp = "^$|^[A-Za-z][A-Za-z0-9]*(,(?i)(asc|desc))?$",
+    @Pattern(
+            regexp = "^$|^[A-Za-z][A-Za-z0-9]*(,(?i)(asc|desc))?$",
             message = "sort 는 '필드' 또는 '필드,asc|desc' 형식이어야 합니다.")
     private String sort;
 
@@ -63,9 +64,7 @@ public class PageRequestDto {
             return defaultSort;
         }
         String[] parts = sort.split(",");
-        Sort.Direction direction = parts.length > 1
-                ? Sort.Direction.fromString(parts[1].trim())
-                : Sort.Direction.ASC;
+        Sort.Direction direction = parts.length > 1 ? Sort.Direction.fromString(parts[1].trim()) : Sort.Direction.ASC;
         return Sort.by(direction, parts[0].trim());
     }
 }

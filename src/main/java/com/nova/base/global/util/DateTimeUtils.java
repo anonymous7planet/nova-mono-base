@@ -18,8 +18,7 @@ public final class DateTimeUtils {
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern(DATE_PATTERN);
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern(DATE_TIME_PATTERN);
 
-    private DateTimeUtils() {
-    }
+    private DateTimeUtils() {}
 
     public static LocalDateTime nowKst() {
         return LocalDateTime.now(KST);

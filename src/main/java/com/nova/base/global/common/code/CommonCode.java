@@ -21,7 +21,7 @@ public interface CommonCode {
         return Arrays.stream(type.getEnumConstants())
                 .filter(e -> e.getCode().equals(code))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "알 수 없는 코드입니다. type=" + type.getSimpleName() + ", code=" + code));
+                .orElseThrow(() ->
+                        new IllegalArgumentException("알 수 없는 코드입니다. type=" + type.getSimpleName() + ", code=" + code));
     }
 }

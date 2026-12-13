@@ -35,24 +35,22 @@ public class SecurityConfig {
 
     /** 인증 없이 접근 가능한 URL (모든 HTTP 메서드) */
     private static final String[] PUBLIC_URLS = {
-            "/error",
-            "/actuator/health", "/actuator/health/**", "/actuator/info",
-            "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
-            "/h2-console/**",
-            "/.well-known/jwks.json"
+        "/error",
+        "/actuator/health",
+        "/actuator/health/**",
+        "/actuator/info",
+        "/swagger-ui.html",
+        "/swagger-ui/**",
+        "/v3/api-docs/**",
+        "/h2-console/**",
+        "/.well-known/jwks.json"
     };
 
     /** 인증 없이 호출하는 POST API (로그인·토큰 재발급·회원가입) */
-    private static final String[] PUBLIC_POST_URLS = {
-            "/api/v1/auth/login",
-            "/api/v1/auth/refresh",
-            "/api/v1/members"
-    };
+    private static final String[] PUBLIC_POST_URLS = {"/api/v1/auth/login", "/api/v1/auth/refresh", "/api/v1/members"};
 
     /** 인증 없이 호출하는 GET API */
-    private static final String[] PUBLIC_GET_URLS = {
-            "/api/v1/common-codes", "/api/v1/common-codes/**"
-    };
+    private static final String[] PUBLIC_GET_URLS = {"/api/v1/common-codes", "/api/v1/common-codes/**"};
 
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
@@ -60,27 +58,29 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http
-                .csrf(AbstractHttpConfigurer::disable)
+        http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin())) // H2 콘솔용
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(PUBLIC_URLS).permitAll()
-                        .requestMatchers(HttpMethod.POST, PUBLIC_POST_URLS).permitAll()
-                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_URLS).permitAll()
-                        .requestMatchers("/api/v1/members/**").hasRole("ADMIN")
-                        .anyRequest().authenticated())
-                .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
-                        .authenticationEntryPoint(authenticationEntryPoint)
-                        .accessDeniedHandler(accessDeniedHandler))
-                .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint(authenticationEntryPoint)
-                        .accessDeniedHandler(accessDeniedHandler));
+                .authorizeHttpRequests(auth -> auth.requestMatchers(PUBLIC_URLS)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.POST, PUBLIC_POST_URLS)
+                        .permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_URLS)
+                        .permitAll()
+                        .requestMatchers("/api/v1/members/**")
+                        .hasRole("ADMIN")
+                        .anyRequest()
+                        .authenticated())
+                .oauth2ResourceServer(
+                        oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
+                                .authenticationEntryPoint(authenticationEntryPoint)
+                                .accessDeniedHandler(accessDeniedHandler))
+                .exceptionHandling(ex ->
+                        ex.authenticationEntryPoint(authenticationEntryPoint).accessDeniedHandler(accessDeniedHandler));
         return http.build();
     }
 

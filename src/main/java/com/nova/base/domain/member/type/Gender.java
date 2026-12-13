@@ -9,7 +9,6 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum Gender implements CommonCode {
-
     MALE("M", "남성"),
     FEMALE("F", "여성");
 

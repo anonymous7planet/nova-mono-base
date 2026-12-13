@@ -14,8 +14,7 @@ public final class HashUtils {
 
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
-    private HashUtils() {
-    }
+    private HashUtils() {}
 
     /** SHA-256 해시 (16진수 64자). 토큰을 DB 에 원문 대신 저장할 때 사용 */
     public static String sha256Hex(String value) {

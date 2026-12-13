@@ -4,6 +4,7 @@ import com.nova.base.global.common.response.ApiResponse;
 import com.nova.base.global.common.response.ErrorResponse;
 import com.nova.base.global.common.response.ErrorResponse.FieldErrorDetail;
 import jakarta.validation.ConstraintViolationException;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -17,8 +18,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
-
-import java.util.List;
 
 /**
  * 전역 예외 처리기. 컨트롤러에서 발생한 예외를 공통 응답(ApiResponse) 으로 바꾼다.
@@ -90,7 +89,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleMissingParameter(MissingServletRequestParameterException e) {
         log.warn("[MissingParameter] {}", e.getParameterName());
         String message = "필수 파라미터 '%s' 가 없습니다.".formatted(e.getParameterName());
-        return toResponse(CommonErrorCode.MISSING_PARAMETER, ErrorResponse.of(CommonErrorCode.MISSING_PARAMETER, message));
+        return toResponse(
+                CommonErrorCode.MISSING_PARAMETER, ErrorResponse.of(CommonErrorCode.MISSING_PARAMETER, message));
     }
 
     /** JSON 문법 오류, enum 에 없는 값 등 */
@@ -109,7 +109,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
     public ResponseEntity<ApiResponse<Void>> handleMediaType(HttpMediaTypeNotSupportedException e) {
         log.warn("[MediaTypeNotSupported] {}", e.getContentType());
-        return toResponse(CommonErrorCode.UNSUPPORTED_MEDIA_TYPE, ErrorResponse.of(CommonErrorCode.UNSUPPORTED_MEDIA_TYPE));
+        return toResponse(
+                CommonErrorCode.UNSUPPORTED_MEDIA_TYPE, ErrorResponse.of(CommonErrorCode.UNSUPPORTED_MEDIA_TYPE));
     }
 
     /** 없는 URL */
@@ -130,7 +131,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleException(Exception e) {
         log.error("[UnhandledException] {}", e.getMessage(), e);
-        return toResponse(CommonErrorCode.INTERNAL_SERVER_ERROR, ErrorResponse.of(CommonErrorCode.INTERNAL_SERVER_ERROR));
+        return toResponse(
+                CommonErrorCode.INTERNAL_SERVER_ERROR, ErrorResponse.of(CommonErrorCode.INTERNAL_SERVER_ERROR));
     }
 
     private ResponseEntity<ApiResponse<Void>> toResponse(ErrorCode errorCode, ErrorResponse body) {

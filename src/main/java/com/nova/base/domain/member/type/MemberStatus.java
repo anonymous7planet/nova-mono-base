@@ -9,7 +9,6 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum MemberStatus implements CommonCode {
-
     ACTIVE("ACTIVE", "활성"),
     INACTIVE("INACTIVE", "비활성");
 

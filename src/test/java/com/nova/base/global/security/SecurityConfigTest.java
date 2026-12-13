@@ -1,20 +1,20 @@
 package com.nova.base.global.security;
 
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.HttpHeaders;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.web.servlet.MockMvc;
-
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -26,8 +26,7 @@ class SecurityConfigTest {
     @Test
     @DisplayName("헬스 체크는 인증 없이 접근 가능")
     void health() throws Exception {
-        mockMvc.perform(get("/actuator/health"))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
     }
 
     @Test
@@ -63,8 +62,7 @@ class SecurityConfigTest {
     @Test
     @DisplayName("공통코드 조회는 인증 없이 가능")
     void commonCodesPublic() throws Exception {
-        mockMvc.perform(get("/api/v1/common-codes"))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/common-codes")).andExpect(status().isOk());
     }
 
     @Test
@@ -79,8 +77,7 @@ class SecurityConfigTest {
     @Test
     @DisplayName("위조된 토큰 → 401 C011")
     void invalidToken() throws Exception {
-        mockMvc.perform(get("/api/v1/auth/me")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer this.is.not-a-valid-token"))
+        mockMvc.perform(get("/api/v1/auth/me").header(HttpHeaders.AUTHORIZATION, "Bearer this.is.not-a-valid-token"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string(HttpHeaders.WWW_AUTHENTICATE, "Bearer error=\"invalid_token\""))
                 .andExpect(jsonPath("$.error.code").value("C011"));
@@ -89,8 +86,7 @@ class SecurityConfigTest {
     @Test
     @DisplayName("USER 권한으로 관리자 API(회원 목록) → 403 C006")
     void forbiddenForUser() throws Exception {
-        mockMvc.perform(get("/api/v1/members")
-                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
+        mockMvc.perform(get("/api/v1/members").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_USER"))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error.code").value("C006"));
     }

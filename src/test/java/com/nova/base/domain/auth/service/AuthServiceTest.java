@@ -1,5 +1,13 @@
 package com.nova.base.domain.auth.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
+import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.never;
+
 import com.nova.base.domain.auth.dto.LoginRequest;
 import com.nova.base.domain.auth.dto.TokenResponse;
 import com.nova.base.domain.auth.entity.RefreshToken;
@@ -14,6 +22,14 @@ import com.nova.base.global.exception.BusinessException;
 import com.nova.base.global.security.jwt.JwtProperties;
 import com.nova.base.global.security.jwt.JwtTokenProvider;
 import com.nova.base.global.util.HashUtils;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -24,23 +40,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
-
-import java.time.Clock;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.BDDMockito.then;
-import static org.mockito.Mockito.never;
 
 /**
  * AuthService 단위 테스트. 시간은 고정 Clock 으로 제어한다.
@@ -54,10 +53,13 @@ class AuthServiceTest {
 
     @Mock
     private MemberRepository memberRepository;
+
     @Mock
     private RefreshTokenRepository refreshTokenRepository;
+
     @Mock
     private PasswordEncoder passwordEncoder;
+
     @Mock
     private JwtTokenProvider jwtTokenProvider;
 
@@ -67,10 +69,21 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         JwtProperties props = new JwtProperties("nova", null, null, Duration.ofMinutes(30), Duration.ofDays(14));
-        authService = new AuthService(memberRepository, refreshTokenRepository, passwordEncoder,
-                jwtTokenProvider, props, new LoginLockProperties(3, Duration.ofMinutes(15)), CLOCK);
-        member = Member.builder().email("hong@nova.com").password("{bcrypt}x").name("홍길동")
-                .gender(Gender.MALE).role(MemberRole.USER).build();
+        authService = new AuthService(
+                memberRepository,
+                refreshTokenRepository,
+                passwordEncoder,
+                jwtTokenProvider,
+                props,
+                new LoginLockProperties(3, Duration.ofMinutes(15)),
+                CLOCK);
+        member = Member.builder()
+                .email("hong@nova.com")
+                .password("{bcrypt}x")
+                .name("홍길동")
+                .gender(Gender.MALE)
+                .role(MemberRole.USER)
+                .build();
         ReflectionTestUtils.setField(member, "id", 1L);
     }
 
@@ -79,7 +92,8 @@ class AuthServiceTest {
     }
 
     private void givenAccessToken() {
-        given(jwtTokenProvider.createAccessToken(anyString(), anyString(), any())).willReturn("access.jwt");
+        given(jwtTokenProvider.createAccessToken(anyString(), anyString(), any()))
+                .willReturn("access.jwt");
         given(jwtTokenProvider.accessTokenTtlSeconds()).willReturn(1800L);
     }
 
@@ -98,8 +112,11 @@ class AuthServiceTest {
 
             assertThat(response.tokenType()).isEqualTo("Bearer");
             assertThat(response.accessToken()).isEqualTo("access.jwt");
-            assertThat(response.refreshTokenExpiresIn()).isEqualTo(Duration.ofDays(14).toSeconds());
-            then(jwtTokenProvider).should().createAccessToken(member.getUuid().toString(), "hong@nova.com", List.of("USER"));
+            assertThat(response.refreshTokenExpiresIn())
+                    .isEqualTo(Duration.ofDays(14).toSeconds());
+            then(jwtTokenProvider)
+                    .should()
+                    .createAccessToken(member.getUuid().toString(), "hong@nova.com", List.of("USER"));
 
             ArgumentCaptor<RefreshToken> saved = ArgumentCaptor.forClass(RefreshToken.class);
             then(refreshTokenRepository).should().save(saved.capture());
@@ -181,7 +198,7 @@ class AuthServiceTest {
         @Test
         @DisplayName("잠금 시간이 지나면 다시 로그인할 수 있고, 성공하면 기록이 초기화된다")
         void unlockAfterDuration() {
-            member.recordLoginFailure(1, NOW_LDT);   // 잠금 해제 시각 = 지금 → 이미 풀림
+            member.recordLoginFailure(1, NOW_LDT); // 잠금 해제 시각 = 지금 → 이미 풀림
             given(passwordEncoder.matches("pw", "{bcrypt}x")).willReturn(true);
             givenAccessToken();
 
@@ -221,7 +238,8 @@ class AuthServiceTest {
         @DisplayName("성공: 기존 토큰은 삭제하고 새 토큰 발급 (Rotation)")
         void success() {
             RefreshToken old = new RefreshToken(1L, HashUtils.sha256Hex("old"), NOW_LDT.plusDays(1));
-            given(refreshTokenRepository.findByTokenHash(HashUtils.sha256Hex("old"))).willReturn(Optional.of(old));
+            given(refreshTokenRepository.findByTokenHash(HashUtils.sha256Hex("old")))
+                    .willReturn(Optional.of(old));
             given(memberRepository.findById(1L)).willReturn(Optional.of(member));
             givenAccessToken();
 
@@ -244,7 +262,8 @@ class AuthServiceTest {
         @DisplayName("실패: 만료된 토큰 → A003, 토큰은 삭제됨")
         void expired() {
             RefreshToken old = new RefreshToken(1L, HashUtils.sha256Hex("old"), NOW_LDT.minusSeconds(1));
-            given(refreshTokenRepository.findByTokenHash(HashUtils.sha256Hex("old"))).willReturn(Optional.of(old));
+            given(refreshTokenRepository.findByTokenHash(HashUtils.sha256Hex("old")))
+                    .willReturn(Optional.of(old));
 
             assertThatThrownBy(() -> authService.refresh("old"))
                     .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(AuthErrorCode.EXPIRED_REFRESH_TOKEN));
@@ -261,7 +280,8 @@ class AuthServiceTest {
         @DisplayName("본인 토큰이면 삭제")
         void own() {
             RefreshToken token = new RefreshToken(1L, HashUtils.sha256Hex("rt"), NOW_LDT.plusDays(1));
-            given(refreshTokenRepository.findByTokenHash(HashUtils.sha256Hex("rt"))).willReturn(Optional.of(token));
+            given(refreshTokenRepository.findByTokenHash(HashUtils.sha256Hex("rt")))
+                    .willReturn(Optional.of(token));
             given(memberRepository.findById(1L)).willReturn(Optional.of(member));
 
             authService.logout(member.getUuid(), "rt");
@@ -273,7 +293,8 @@ class AuthServiceTest {
         @DisplayName("다른 사람 토큰이면 삭제하지 않음")
         void others() {
             RefreshToken token = new RefreshToken(1L, HashUtils.sha256Hex("rt"), NOW_LDT.plusDays(1));
-            given(refreshTokenRepository.findByTokenHash(HashUtils.sha256Hex("rt"))).willReturn(Optional.of(token));
+            given(refreshTokenRepository.findByTokenHash(HashUtils.sha256Hex("rt")))
+                    .willReturn(Optional.of(token));
             given(memberRepository.findById(1L)).willReturn(Optional.of(member));
 
             authService.logout(UUID.randomUUID(), "rt");
