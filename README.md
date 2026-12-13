@@ -187,9 +187,16 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 | `AuthControllerTest` | 인증 흐름 통합 테스트 (실제 JWT 발급·검증) |
 | `JwtTokenProviderTest` | 토큰 만료·발급자·서명 검증 |
 | `MemberControllerTest` | 통합 테스트 (H2 + MockMvc) |
+| `MySqlIntegrationTest` | **실제 MySQL** 통합 테스트 (Testcontainers, Flyway SQL·제약조건 검증) |
 | `GlobalExceptionHandlerTest` | 예외 → 공통 응답 변환 |
 | `SecurityConfigTest` | 접근 허용/차단, CORS |
 | `PageRequestDtoTest`, `CommonCodeTest`, `TraceIdFilterTest`, `*UtilsTest` | 공통 기능 단위 테스트 |
+
+### 실제 MySQL 테스트 (Testcontainers)
+
+- 테스트할 때 Docker 로 MySQL 8.4 를 잠깐 띄웠다가 끕니다. H2 에서는 안 보이는 MySQL 전용 오류를 잡습니다.
+- **Docker Desktop 이 켜져 있어야** 실행됩니다. 꺼져 있으면 자동으로 건너뜁니다(`SKIPPED` 로 표시). CI 에서는 항상 실행됩니다.
+- 새 통합 테스트에 쓰려면 `@Import(MySqlTestcontainersConfig.class)` + `@Testcontainers(disabledWithoutDocker = true)` 를 붙이면 됩니다.
 
 ## 6. 새 프로젝트로 가져다 쓰기
 
