@@ -34,6 +34,8 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      jaeger:
+        condition: service_started
     environment:
       SPRING_PROFILES_ACTIVE: dev
       DB_URL: jdbc:mysql://mysql:3306/nova?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
@@ -41,6 +43,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 를 .env 에 설정하세요}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # 분산 추적: 아래 jaeger 로 전송 (빈 값으로 두면 앱이 시작되지 않으니 쓰지 않으려면 줄을 지우세요)
+      MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://jaeger:4318/v1/traces
       # JWT 키를 쓰려면 아래 두 줄 주석을 풀고 secrets 폴더에 키를 두세요. (없으면 임시 키)
       # JWT_PRIVATE_KEY_LOCATION: file:/app/secrets/jwt-private.pem
       # JWT_PUBLIC_KEY_LOCATION: file:/app/secrets/jwt-public.pem
@@ -74,6 +78,15 @@ services:
       - nova-grafana-data:/var/lib/grafana
     ports:
       - "3001:3000"              # 3000 은 프론트엔드 개발 서버와 겹쳐서 3001 사용
+
+  # 분산 추적 화면 (http://localhost:16686). 앱(--profile app)과 함께 뜨고, --profile tracing 으로 혼자도 실행 가능
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    container_name: nova-jaeger
+    profiles: [ app, tracing ]
+    ports:
+      - "16686:16686"            # 화면
+      - "4318:4318"              # OTLP(HTTP) 수신: IntelliJ 로 띄운 앱에서도 http://localhost:4318/v1/traces 로 전송 가능
 
 volumes:
   nova-mysql-data:

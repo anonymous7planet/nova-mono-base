@@ -38,6 +38,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server") // JWT 인증
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     runtimeOnly("io.micrometer:micrometer-registry-prometheus")                  // /actuator/prometheus 지표
+    implementation("org.springframework.boot:spring-boot-starter-opentelemetry") // 분산 추적 (OpenTelemetry, OTLP 전송)
 
     // Data
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
@@ -68,6 +69,7 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
     testImplementation("org.springframework.boot:spring-boot-starter-security-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-opentelemetry-test") // 테스트에서 추적 켜기
     testImplementation("org.springframework.boot:spring-boot-testcontainers")   // 실제 MySQL 통합 테스트
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-mysql")

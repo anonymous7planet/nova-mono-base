@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
-    <!-- %X{traceId}: 요청마다 붙는 추적 번호 (TraceIdFilter 가 MDC 에 넣음) -->
+    <!-- %X{traceId},%X{spanId}: 요청 추적 번호 (분산 추적이 켜져 있으면 Micrometer Tracing, 아니면 TraceIdFilter 가 MDC 에 넣음) -->
     <property name="LOG_PATTERN"
-              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %5level [%X{traceId:-}] [%thread] %logger{36} : %msg%n"/>
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} %5level [%X{traceId:-},%X{spanId:-}] [%thread] %logger{36} : %msg%n"/>
     <property name="LOG_PATH" value="${LOG_PATH:-./logs}"/>
     <springProperty name="APP_NAME" source="spring.application.name" defaultValue="app"/>
 

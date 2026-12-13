@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.micrometer.metrics.test.autoconfigure.AutoConfigureMetrics;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,6 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** Grafana 대시보드가 쓰는 지표가 실제로 앱에서 나오는지 확인 (이름이 틀리면 그래프가 비어 보임) */
 @SpringBootTest
+@AutoConfigureMetrics // 테스트에서는 지표 내보내기가 기본으로 꺼져 있어 /actuator/prometheus 를 켬
 @AutoConfigureMockMvc
 class GrafanaDashboardTest {
 

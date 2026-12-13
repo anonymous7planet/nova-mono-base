@@ -294,9 +294,25 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 - `CommonCode` 를 구현한 enum 을 만들면 **자동으로** `/api/v1/common-codes` 에 나타납니다.
 - API 요청/응답은 enum 이름(`MALE`), DB 에는 code(`M`) 로 저장합니다. (`AbstractCommonCodeConverter`)
 
-### 로그 추적 (traceId)
-- 모든 요청에 추적 번호가 붙어 로그(`[traceId]`)와 응답 헤더 `X-Trace-Id` 에 나옵니다.
-- 에러 응답의 `traceId` 로 서버 로그를 바로 찾을 수 있습니다.
+### 로그 추적 (traceId) · 분산 추적 (OpenTelemetry)
+> 💡 비유: 택배 송장 번호. 요청 하나가 여러 서비스를 거쳐도 같은 번호(traceId)로 전체 경로를 따라갈 수 있어요.
+
+- 모든 요청에 추적 번호가 붙어 로그(`[traceId,spanId]`)와 응답 헤더 `X-Trace-Id`, 에러 응답의 `traceId` 에 나옵니다.
+- 표준 **OpenTelemetry** (`spring-boot-starter-opentelemetry`) 사용
+  - 다른 서비스가 보낸 W3C `traceparent` 헤더를 자동으로 이어받고, `RestClient` 등으로 호출할 때도 자동으로 붙여 보냅니다 (스프링이 만든 `RestClient.Builder` 를 쓸 때)
+  - 추적이 꺼져 있으면 `X-Trace-Id` 헤더를 이어받거나 새로 만듭니다
+- **전송(수집 서버로 보내기)은 주소가 있을 때만**:
+
+| 실행 방법 | 설정 |
+|---|---|
+| docker compose (`--profile app`) | 자동으로 Jaeger 에 전송 → **http://localhost:16686** 에서 확인 |
+| IntelliJ | `docker compose --profile tracing up -d` 로 Jaeger 만 띄우고 환경변수 `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT=http://localhost:4318/v1/traces` |
+| 운영 | 같은 환경변수에 수집 서버(OTel Collector, Tempo, Jaeger 등) 주소 |
+
+- ⚠️ 이 환경변수를 **빈 값**으로 두면 앱이 시작되지 않습니다. 안 쓸 때는 변수 자체를 지우세요.
+- 기록 비율: `TRACING_SAMPLING_PROBABILITY` (로컬 1.0 = 전부, 운영 기본 0.1 = 10%)
+- 지표는 Prometheus 로 모으므로 OTLP 지표 전송은 꺼 두었습니다 (`management.otlp.metrics.export.enabled=false`)
+- `@Async` 작업에도 traceId 가 이어집니다 (`AsyncConfig`)
 
 ## 5. 테스트
 

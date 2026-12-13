@@ -11,6 +11,9 @@ spring:
 management:
   server:
     port: ${MANAGEMENT_PORT:8081}
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:0.1}   # 운영은 10% 만 기록 (비용·부하 절감)
 
 # 운영에서는 API 문서 비공개
 springdoc:

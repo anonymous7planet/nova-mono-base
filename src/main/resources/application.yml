@@ -43,6 +43,16 @@ management:
     distribution:
       percentiles-histogram:
         http.server.requests: true             # 응답 시간 분포 (p95, p99 계산용)
+  # 분산 추적 (OpenTelemetry). 전송 주소는 환경변수로:
+  #   MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT=http://localhost:4318/v1/traces
+  # 주소가 없으면 traceId 만 로그·응답 헤더에 쓰고 어디에도 보내지 않음
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLING_PROBABILITY:1.0}   # 기록 비율 (1.0 = 전부, 운영은 0.1 권장)
+  otlp:
+    metrics:
+      export:
+        enabled: false                         # 지표는 Prometheus 로 수집하므로 OTLP 지표 전송은 끔
 
 springdoc:
   api-docs:

@@ -64,4 +64,4 @@ jobs:
           DB_ROOT_PASSWORD: ci
         run: |
           docker compose --profile app --profile monitoring config --quiet
-          docker compose --profile monitoring pull prometheus grafana
+          docker compose --profile monitoring --profile tracing pull prometheus grafana jaeger
