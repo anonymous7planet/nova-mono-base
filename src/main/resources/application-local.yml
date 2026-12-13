@@ -9,12 +9,13 @@ spring:
     console:
       enabled: true
       path: /h2-console
-  jpa:
-    properties:
-      hibernate:
-        format_sql: true
+
+# 실행된 SQL 을 값까지 채워서 로그로 출력 (P6Spy)
+decorator:
+  datasource:
+    enabled: true
 
 logging:
   level:
     com.nova: debug
-    org.hibernate.SQL: debug
+    p6spy: info

@@ -201,6 +201,17 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 - 정렬은 `QuerydslSortUtils` 로 **허용한 필드만** 가능 (그 외는 400 C001)
 - 예: `GET /api/v1/members?keyword=홍&status=ACTIVE&gender=MALE&sort=email,asc`
 
+### SQL 로그 (P6Spy)
+
+- 실행된 SQL 을 **`?` 대신 실제 값이 채워진 상태**로, 실행 시간과 함께 로그에 찍습니다.
+  ```
+  p6spy : [SQL] 2ms | statement
+      select m1_0.id from member m1_0
+      where m1_0.email='hong@nova.com' and m1_0.deleted_at is null
+  ```
+- **local · dev 에서만 켜짐.** prod 는 꺼져 있습니다 (개인정보·비밀번호 해시가 로그에 남을 수 있음)
+- 켜고 끄기: `decorator.datasource.enabled: true/false`, 형식: `spy.properties`, `P6SpySqlFormatter`
+
 ### 공통코드 (enum)
 - `CommonCode` 를 구현한 enum 을 만들면 **자동으로** `/api/v1/common-codes` 에 나타납니다.
 - API 요청/응답은 enum 이름(`MALE`), DB 에는 code(`M`) 로 저장합니다. (`AbstractCommonCodeConverter`)

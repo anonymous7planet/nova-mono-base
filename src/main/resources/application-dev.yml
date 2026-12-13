@@ -6,6 +6,12 @@ spring:
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
+# 실행된 SQL 을 값까지 채워서 로그로 출력 (P6Spy)
+decorator:
+  datasource:
+    enabled: true
+
 logging:
   level:
     com.nova: debug
+    p6spy: info
