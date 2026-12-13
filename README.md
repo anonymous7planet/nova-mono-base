@@ -34,6 +34,18 @@ gradlew.bat bootRun
 2. `docker compose up -d`
 3. 환경변수 `DB_PASSWORD` 등을 설정하고 `--spring.profiles.active=dev` 로 실행
 
+### 모니터링 (Prometheus)
+
+> 비유: 계기판. 요청 수·응답 시간·메모리 같은 숫자를 주기적으로 모아 그래프로 본다.
+
+| 주소 | 설명 |
+|---|---|
+| http://localhost:8080/actuator/prometheus | 지표 (JVM, HTTP 요청 수·응답 시간, DB 커넥션 풀 등) |
+| http://localhost:9090 | Prometheus 화면 (`docker compose --profile app --profile monitoring up -d --build`) |
+
+- 모든 지표에 `application="nova-mono-base"` 태그가 붙어 여러 서비스를 구분할 수 있습니다.
+- **운영(prod)은 관리용 포트 8081 로 분리**됩니다 (`MANAGEMENT_PORT`). 8081 은 외부에 열지 말고 내부망에서만 접근하세요.
+
 ### Docker 로 실행
 
 ```bash

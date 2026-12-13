@@ -6,6 +6,12 @@ spring:
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
+# 관리용 주소(actuator: 헬스 체크·지표)는 별도 포트로 분리.
+# 8081 은 외부에 열지 말고 내부망(Prometheus, 로드밸런서 헬스 체크)에서만 접근하게 한다.
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+
 # 운영에서는 API 문서 비공개
 springdoc:
   api-docs:

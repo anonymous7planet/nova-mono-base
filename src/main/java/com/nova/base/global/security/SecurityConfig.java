@@ -39,6 +39,7 @@ public class SecurityConfig {
         "/actuator/health",
         "/actuator/health/**",
         "/actuator/info",
+        "/actuator/prometheus", // 운영은 관리 포트(8081)를 분리해 내부망에서만 접근
         "/swagger-ui.html",
         "/swagger-ui/**",
         "/v3/api-docs/**",

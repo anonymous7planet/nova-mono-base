@@ -1,0 +1,10 @@
+# Prometheus 수집 설정 (compose.yml 의 monitoring 프로필에서 사용)
+global:
+  scrape_interval: 15s
+
+scrape_configs:
+  - job_name: nova-mono-base
+    metrics_path: /actuator/prometheus
+    static_configs:
+      # compose 의 app 컨테이너 (dev 프로필: 8080 / prod 프로필이면 8081 로 변경)
+      - targets: [ "app:8080" ]

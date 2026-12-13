@@ -37,5 +37,6 @@ ENV TZ=Asia/Seoul \
     JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 
 USER app
-EXPOSE 8080
+# 8080: API, 8081: 관리용(헬스 체크·지표, prod 프로필) — 8081 은 외부에 공개하지 말 것
+EXPOSE 8080 8081
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

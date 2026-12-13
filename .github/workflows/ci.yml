@@ -51,3 +51,9 @@ jobs:
           done
           docker logs app
           exit 1
+
+      - name: Prometheus 설정 검사
+        run: >
+          docker run --rm --entrypoint promtool
+          -v "$PWD/monitoring:/monitoring:ro"
+          prom/prometheus:v3.5.0 check config /monitoring/prometheus.yml

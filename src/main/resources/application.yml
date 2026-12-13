@@ -32,7 +32,13 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus   # prometheus: 모니터링 지표 (Prometheus 가 수집)
+  metrics:
+    tags:
+      application: ${spring.application.name}   # 모든 지표에 앱 이름 표시 (여러 서비스 구분)
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true             # 응답 시간 분포 (p95, p99 계산용)
 
 springdoc:
   api-docs:

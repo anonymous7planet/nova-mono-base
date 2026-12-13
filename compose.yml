@@ -1,6 +1,8 @@
 # 사전 준비: .env.example 을 .env 로 복사하고 비밀번호를 채우세요.
 # MySQL 만 실행      : docker compose up -d
 # MySQL + 앱 함께 실행: docker compose --profile app up -d --build
+# + 모니터링(Prometheus) : docker compose --profile app --profile monitoring up -d --build
+#                          → http://localhost:9090
 services:
   mysql:
     image: mysql:8.4
@@ -46,6 +48,15 @@ services:
       - ./secrets:/app/secrets:ro
     ports:
       - "8080:8080"
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    container_name: nova-prometheus
+    profiles: [ monitoring ]     # --profile monitoring 을 줄 때만 실행
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
 
 volumes:
   nova-mysql-data:

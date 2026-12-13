@@ -37,6 +37,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-security")
     implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server") // JWT 인증
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    runtimeOnly("io.micrometer:micrometer-registry-prometheus")                  // /actuator/prometheus 지표
 
     // Data
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
