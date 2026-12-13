@@ -108,6 +108,22 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out secrets/jwt-pr
 openssl rsa -pubout -in secrets/jwt-private.pem -out secrets/jwt-public.pem                 # 공개키
 ```
 
+### JWT 키 교체 (무중단)
+> 💡 비유: 건물 열쇠 바꾸기. 새 열쇠를 먼저 경비실에 등록하고, 바꾼 뒤에도 옛 열쇠를 잠깐 인정하다가 회수해요.
+
+- 서명은 **현재 키 1개**, 검증은 현재 키 + `JWT_ADDITIONAL_PUBLIC_KEY_LOCATIONS`(쉼표로 여러 개) 중 토큰의 `kid` 와 맞는 키
+- JWKS(`/.well-known/jwks.json`)에도 모두 공개 → 다른 서비스도 자동으로 두 키를 인정
+
+| 단계 | 서명 키 (`JWT_PRIVATE/PUBLIC_KEY_LOCATION`) | 추가 키 (`JWT_ADDITIONAL_PUBLIC_KEY_LOCATIONS`) | 언제 다음 단계로 |
+|---|---|---|---|
+| 0. 새 키 만들기 | 옛 키 | - | `jwt-private-2.pem`, `jwt-public-2.pem` 생성 |
+| 1. 새 키 미리 등록 | 옛 키 | 새 공개키 | 모든 서버 배포 완료 + 다른 서비스 JWKS 캐시(1시간) 지남 |
+| 2. 서명 키 교체 | **새 키** | 옛 공개키 | Access Token 유효시간(30분) 지남 |
+| 3. 옛 키 제거 | 새 키 | - | 끝. 옛 개인키 파일 폐기 |
+
+- 서버가 1대뿐이면 1단계는 건너뛰어도 됩니다.
+- Refresh Token 은 DB 에 저장된 값이라 키 교체와 상관없이 계속 쓸 수 있습니다 (사용자 재로그인 불필요).
+
 ## 3. 인증 (JWT)
 
 > 비유: **Access Token** = 짧게 쓰는 출입증(30분), **Refresh Token** = 출입증 재발급용 열쇠(14일, 한 번 쓰면 새 열쇠로 교체)

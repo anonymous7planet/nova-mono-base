@@ -75,7 +75,7 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        JwtProperties props = new JwtProperties("nova", null, null, Duration.ofMinutes(30), Duration.ofDays(14));
+        JwtProperties props = new JwtProperties("nova", null, null, Duration.ofMinutes(30), Duration.ofDays(14), null);
         authService = new AuthService(
                 memberRepository,
                 memberService,

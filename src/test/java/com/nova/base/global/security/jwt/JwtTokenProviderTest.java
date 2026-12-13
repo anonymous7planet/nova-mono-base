@@ -32,7 +32,8 @@ class JwtTokenProviderTest {
     Path tempDir;
 
     private static JwtProperties props(String issuer, String privateLocation, String publicLocation) {
-        return new JwtProperties(issuer, privateLocation, publicLocation, Duration.ofMinutes(30), Duration.ofDays(14));
+        return new JwtProperties(
+                issuer, privateLocation, publicLocation, Duration.ofMinutes(30), Duration.ofDays(14), null);
     }
 
     /** 임시 키 (위치 미지정) */

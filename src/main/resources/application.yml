@@ -83,6 +83,8 @@ app:
     # RS256 키 파일 위치 (예: file:/secrets/jwt-private.pem). 둘 다 비우면 로컬용 임시 키 자동 생성
     private-key-location: ${JWT_PRIVATE_KEY_LOCATION:}
     public-key-location: ${JWT_PUBLIC_KEY_LOCATION:}
+    # 키 교체용: 추가로 인정할 공개키들 (쉼표로 구분). 검증·JWKS 에만 쓰고 서명은 위 키로만 (README "JWT 키 교체")
+    additional-public-key-locations: ${JWT_ADDITIONAL_PUBLIC_KEY_LOCATIONS:}
     access-token-ttl: 30m
     refresh-token-ttl: 14d
   scheduling:
