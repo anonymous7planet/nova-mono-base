@@ -162,6 +162,7 @@ spring:
 | A001 ~ A007 | 로그인 실패, Refresh Token 무효·만료, 비활성 회원, 로그인 잠금, 현재 비밀번호 불일치, 같은 비밀번호 |
 | F001 ~ F007 | 빈 파일, 허용하지 않은 확장자, 잘못된 파일 이름, 파일 없음, 저장 오류, 본인 파일 아님, 내용·확장자 불일치 |
 | C012 | 업로드 크기 초과 (413) |
+| C013 | 요청 횟수 초과 (429) |
 
 ## 4. 공통 규칙
 
@@ -217,6 +218,20 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 - 전체 끄기: `app.scheduling.enabled=false`
 - 서버를 여러 대 띄우면 모든 서버에서 실행됩니다. 지금 작업은 여러 번 실행돼도 안전합니다.
   한 서버에서만 실행해야 하는 작업이 생기면 ShedLock 같은 분산 락을 추가하세요.
+
+### 요청 횟수 제한 (Rate Limit)
+> 💡 비유: 놀이기구 이용권. 1분마다 이용권이 다시 채워지고, 다 쓰면 잠시 기다려야 해요. (Bucket4j 토큰 버킷)
+
+| 대상 | 기준 | 기본 한도 (`app.rate-limit.*`) |
+|---|---|---|
+| 일반 API (`/api/**`) | 로그인 회원은 회원별, 아니면 IP 별 | 1분에 100회 (`default-limit`) |
+| 로그인·재발급·회원가입 (POST) | IP 별 | 1분에 10회 (`auth-limit`) |
+
+- 넘으면 `429` + `C013`, `Retry-After`(몇 초 뒤 다시) 헤더. 남은 횟수는 `X-RateLimit-Remaining` 헤더
+- `/actuator/**`, Swagger 등 `/api` 가 아닌 주소는 제한하지 않음
+- 카운터는 **서버 메모리**에 있어요. 서버를 여러 대 띄우면 서버마다 따로 셉니다 → 합쳐서 세려면 Bucket4j Redis 연동으로 교체
+- Nginx·로드밸런서 뒤에서 실행하면 모든 요청이 같은 IP 로 보여요 → `server.forward-headers-strategy: framework` 를 켜서 `X-Forwarded-For` 의 실제 IP 를 쓰세요 (프록시가 이 헤더를 덮어쓰는 환경에서만)
+- 테스트에서는 꺼져 있어요 (`src/test/resources/config/application.yml`)
 
 ### 동적 쿼리 (QueryDSL)
 

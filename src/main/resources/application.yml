@@ -55,6 +55,12 @@ springdoc:
   default-produces-media-type: application/json
 
 app:
+  # API 요청 횟수 제한 (서버 메모리 기준, 서버별로 따로 셈)
+  rate-limit:
+    enabled: true
+    default-limit: 100   # 일반 API: 기간당 허용 수 (회원별, 비로그인은 IP 별)
+    auth-limit: 10       # 로그인·재발급·회원가입: 기간당 허용 수 (IP 별)
+    period: 1m
   jwt:
     issuer: ${spring.application.name}
     # RS256 키 파일 위치 (예: file:/secrets/jwt-private.pem). 둘 다 비우면 로컬용 임시 키 자동 생성

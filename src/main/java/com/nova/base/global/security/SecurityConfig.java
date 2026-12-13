@@ -1,6 +1,8 @@
 package com.nova.base.global.security;
 
 import com.nova.base.global.config.CorsProperties;
+import com.nova.base.global.ratelimit.RateLimitFilter;
+import com.nova.base.global.ratelimit.RateLimitProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +16,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -56,6 +59,8 @@ public class SecurityConfig {
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
     private final JwtAuthenticationConverter jwtAuthenticationConverter;
+    private final RateLimitProperties rateLimitProperties;
+    private final SecurityErrorResponder securityErrorResponder;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -81,7 +86,11 @@ public class SecurityConfig {
                                 .authenticationEntryPoint(authenticationEntryPoint)
                                 .accessDeniedHandler(accessDeniedHandler))
                 .exceptionHandling(ex ->
-                        ex.authenticationEntryPoint(authenticationEntryPoint).accessDeniedHandler(accessDeniedHandler));
+                        ex.authenticationEntryPoint(authenticationEntryPoint).accessDeniedHandler(accessDeniedHandler))
+                // 인증 다음에 요청 횟수 제한 (로그인 회원은 회원별로 셈)
+                .addFilterAfter(
+                        new RateLimitFilter(rateLimitProperties, securityErrorResponder),
+                        BearerTokenAuthenticationFilter.class);
         return http.build();
     }
 

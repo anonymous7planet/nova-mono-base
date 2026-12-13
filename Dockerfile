@@ -11,7 +11,9 @@ WORKDIR /workspace
 # 의존성 먼저 받기 → 소스만 바뀌면 이 단계는 캐시 재사용
 COPY gradlew settings.gradle.kts build.gradle.kts ./
 COPY gradle gradle
-RUN chmod +x gradlew && ./gradlew dependencies --no-daemon -q > /dev/null
+# Maven Central 이 가끔 429(요청 과다)를 돌려줘서 3번까지 다시 시도
+RUN chmod +x gradlew \
+ && for i in 1 2 3; do ./gradlew dependencies --no-daemon -q > /dev/null && exit 0; echo "retry $i"; sleep $((i * 15)); done; exit 1
 
 COPY src src
 RUN ./gradlew bootJar --no-daemon -q \
