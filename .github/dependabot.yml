@@ -38,6 +38,10 @@ updates:
       timezone: Asia/Seoul
     commit-message:
       prefix: "[Chore]"
+    ignore:
+      # LTS 버전 유지 (Java 21, MySQL 8.4): 메이저 업데이트는 제외, 같은 LTS 안의 업데이트만 받음
+      - dependency-name: "*"
+        update-types: [ "version-update:semver-major" ]
 
   # compose.yml 의 이미지 (mysql, prometheus)
   - package-ecosystem: docker-compose
@@ -47,3 +51,7 @@ updates:
       timezone: Asia/Seoul
     commit-message:
       prefix: "[Chore]"
+    ignore:
+      # LTS 버전 유지 (Java 21, MySQL 8.4): 메이저 업데이트는 제외, 같은 LTS 안의 업데이트만 받음
+      - dependency-name: "*"
+        update-types: [ "version-update:semver-major" ]

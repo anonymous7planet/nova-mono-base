@@ -340,7 +340,7 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 |---|---|---|
 | Gradle 라이브러리 | 매주 월요일 09:00 | minor·patch 는 PR 하나로 묶음, major 는 따로 |
 | GitHub Actions | 매월 | |
-| Dockerfile·compose 이미지 | 매월 | |
+| Dockerfile·compose 이미지 | 매월 | **메이저 업데이트 제외** (Java 21·MySQL 8.4 LTS 유지) |
 
 - 보안 취약점 PR 은 저장소 **Settings → Code security → Dependabot security updates** 를 켜야 합니다.
 
