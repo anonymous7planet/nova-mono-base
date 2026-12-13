@@ -7,7 +7,9 @@ import com.nova.base.domain.auth.entity.RefreshToken;
 import com.nova.base.domain.auth.repository.RefreshTokenRepository;
 import com.nova.base.domain.member.entity.Member;
 import com.nova.base.domain.member.repository.MemberRepository;
+import com.nova.base.domain.member.repository.MemberSearchCondition;
 import com.nova.base.domain.member.type.Gender;
+import com.nova.base.domain.member.type.MemberStatus;
 import com.nova.base.support.MySqlTestcontainersConfig;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -18,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -60,7 +63,9 @@ class MySqlIntegrationTest {
         Member saved = memberRepository.saveAndFlush(member("mysql@nova.com"));
 
         assertThat(memberRepository.findByUuid(saved.getUuid())).isPresent();
-        assertThat(memberRepository.findByNameContainingOrEmailContaining("없음", "mysql", PageRequest.of(0, 10)))
+        assertThat(memberRepository.search(
+                        new MemberSearchCondition("mysql", MemberStatus.ACTIVE, null, Gender.MALE),
+                        PageRequest.of(0, 10, Sort.by("email"))))
                 .extracting(Member::getEmail)
                 .containsExactly("mysql@nova.com");
 

@@ -47,10 +47,7 @@ public class MemberService {
 
     public PageResponse<MemberResponse> search(MemberSearchRequest request) {
         Pageable pageable = request.toPageable(DEFAULT_SORT);
-        Page<Member> page = request.hasKeyword()
-                ? memberRepository.findByNameContainingOrEmailContaining(
-                        request.trimmedKeyword(), request.trimmedKeyword(), pageable)
-                : memberRepository.findAll(pageable);
+        Page<Member> page = memberRepository.search(request.toCondition(), pageable);
         return PageResponse.from(page.map(MemberResponse::from));
     }
 

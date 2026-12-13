@@ -187,6 +187,20 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 - `page` 는 **1부터**, `size` 최대 100
 - 도메인 검색 요청은 `SearchRequestDto` 를 상속 (예: `MemberSearchRequest`)
 
+### 동적 쿼리 (QueryDSL)
+
+> 비유: 조건 블록을 끼웠다 뺐다 하는 레고. 값이 들어온 조건만 where 절에 붙는다.
+
+- 라이브러리: **OpenFeign QueryDSL** (원조 `com.querydsl` 은 Spring Boot 4 / Hibernate 7 을 지원하지 않아 관리되는 포크 사용, 패키지명은 동일)
+- Q 클래스(`QMember` 등)는 빌드할 때 자동 생성 → `build/generated/sources/annotationProcessor`
+  - IntelliJ 에서 `QMember` 를 못 찾으면 Gradle 새로고침 후 `./gradlew compileJava` 한 번 실행
+- 작성 방법 (`domain/member/repository` 참고)
+  1. `XxxRepositoryCustom` 인터페이스에 메서드 선언
+  2. `XxxRepositoryCustomImpl` 에 `JPAQueryFactory` 로 구현 (이름 끝이 `Impl` 이어야 자동 연결)
+  3. `XxxRepository extends JpaRepository<...>, XxxRepositoryCustom`
+- 정렬은 `QuerydslSortUtils` 로 **허용한 필드만** 가능 (그 외는 400 C001)
+- 예: `GET /api/v1/members?keyword=홍&status=ACTIVE&gender=MALE&sort=email,asc`
+
 ### 공통코드 (enum)
 - `CommonCode` 를 구현한 enum 을 만들면 **자동으로** `/api/v1/common-codes` 에 나타납니다.
 - API 요청/응답은 enum 이름(`MALE`), DB 에는 code(`M`) 로 저장합니다. (`AbstractCommonCodeConverter`)

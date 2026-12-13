@@ -3,7 +3,6 @@ package com.nova.base.domain.member.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
 import static org.mockito.Mockito.inOrder;
@@ -17,6 +16,7 @@ import com.nova.base.domain.member.entity.Member;
 import com.nova.base.domain.member.event.MemberDeletedEvent;
 import com.nova.base.domain.member.exception.MemberErrorCode;
 import com.nova.base.domain.member.repository.MemberRepository;
+import com.nova.base.domain.member.repository.MemberSearchCondition;
 import com.nova.base.domain.member.type.Gender;
 import com.nova.base.domain.member.type.MemberRole;
 import com.nova.base.domain.member.type.MemberStatus;
@@ -31,6 +31,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -134,11 +135,12 @@ class MemberServiceTest {
         }
 
         @Test
-        @DisplayName("목록: 키워드가 있으면 이름/이메일 검색")
-        void searchWithKeyword() {
+        @DisplayName("목록: 요청을 검색 조건으로 바꿔 넘기고, 기본 정렬은 id 내림차순")
+        void search() {
             MemberSearchRequest request = new MemberSearchRequest();
             request.setKeyword(" 홍 ");
-            given(memberRepository.findByNameContainingOrEmailContaining(eq("홍"), eq("홍"), any(Pageable.class)))
+            request.setStatus(MemberStatus.ACTIVE);
+            given(memberRepository.search(any(), any(Pageable.class)))
                     .willReturn(new PageImpl<>(List.of(member(1L)), PageRequest.of(0, 20), 1));
 
             PageResponse<MemberResponse> result = memberService.search(request);
@@ -146,18 +148,13 @@ class MemberServiceTest {
             assertThat(result.content()).hasSize(1);
             assertThat(result.page()).isEqualTo(1);
             assertThat(result.totalElements()).isEqualTo(1);
-        }
 
-        @Test
-        @DisplayName("목록: 키워드가 없으면 전체 조회")
-        void searchAll() {
-            given(memberRepository.findAll(any(Pageable.class)))
-                    .willReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
-
-            PageResponse<MemberResponse> result = memberService.search(new MemberSearchRequest());
-
-            assertThat(result.content()).isEmpty();
-            then(memberRepository).should(never()).findByNameContainingOrEmailContaining(any(), any(), any());
+            ArgumentCaptor<MemberSearchCondition> condition = ArgumentCaptor.forClass(MemberSearchCondition.class);
+            ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+            then(memberRepository).should().search(condition.capture(), pageable.capture());
+            assertThat(condition.getValue()).isEqualTo(new MemberSearchCondition("홍", MemberStatus.ACTIVE, null, null));
+            assertThat(pageable.getValue().getSort().getOrderFor("id").isDescending())
+                    .isTrue();
         }
     }
 

@@ -165,6 +165,44 @@ class MemberControllerTest {
     }
 
     @Test
+    @DisplayName("목록 조회: 여러 조건 조합(동적 쿼리) + 정렬")
+    void searchWithConditions() throws Exception {
+        signUp("a@nova.com", "홍길동");
+        signUp("b@nova.com", "홍길순");
+        String inactive = signUpAndGetUuid("c@nova.com", "홍길자");
+        mockMvc.perform(put("/api/v1/members/{uuid}", inactive)
+                        .with(admin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(
+                                new MemberUpdateRequest("홍길자", Gender.FEMALE, MemberStatus.INACTIVE, MemberRole.USER))))
+                .andExpect(status().isOk());
+
+        // 키워드 + 상태 + 이메일 오름차순
+        mockMvc.perform(get("/api/v1/members")
+                        .with(admin())
+                        .param("keyword", "홍길")
+                        .param("status", "ACTIVE")
+                        .param("sort", "email,asc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.content[0].email").value("a@nova.com"))
+                .andExpect(jsonPath("$.data.content[1].email").value("b@nova.com"));
+
+        // 성별 조건만
+        mockMvc.perform(get("/api/v1/members").with(admin()).param("gender", "FEMALE"))
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content[0].email").value("c@nova.com"));
+    }
+
+    @Test
+    @DisplayName("목록 조회 실패: 허용하지 않은 정렬 필드 → 400 C001")
+    void searchInvalidSortField() throws Exception {
+        mockMvc.perform(get("/api/v1/members").with(admin()).param("sort", "password,asc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("C001"));
+    }
+
+    @Test
     @DisplayName("목록 조회 실패: size 100 초과 → 400")
     void searchInvalidSize() throws Exception {
         mockMvc.perform(get("/api/v1/members").with(admin()).param("size", "101"))

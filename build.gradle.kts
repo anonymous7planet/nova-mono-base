@@ -27,6 +27,8 @@ repositories {
 }
 
 val springdocVersion = "3.2.1"
+val querydslVersion = "7.8.2"      // OpenFeign QueryDSL (원조 com.querydsl 은 Hibernate 7 미지원)
+val querydslAptVersion = "7.8"     // Q 클래스 생성기 (7.8.2 는 jpa 모듈만 배포됨)
 
 dependencies {
     // Web / Validation / Security / Actuator
@@ -41,6 +43,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-mysql")
     implementation("org.springframework.boot:spring-boot-h2console")
+    implementation("io.github.openfeign.querydsl:querydsl-jpa:$querydslVersion")   // 동적 쿼리
+    annotationProcessor("io.github.openfeign.querydsl:querydsl-apt:$querydslAptVersion:jpa")
+    annotationProcessor("jakarta.persistence:jakarta.persistence-api")
     runtimeOnly("com.h2database:h2")
     runtimeOnly("com.mysql:mysql-connector-j")
 
@@ -89,6 +94,7 @@ jacoco {
 
 val coverageExcludes = listOf(
     "**/NovaBaseApplication*",
+    "**/entity/Q*",   // QueryDSL 이 자동 생성한 Q 클래스
 )
 
 tasks.test {
