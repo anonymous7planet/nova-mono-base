@@ -102,7 +102,14 @@ app:
     from: ${MAIL_FROM:no-reply@nova.local}
     log-body: true                   # SMTP 없을 때 본문(재설정 링크)까지 로그에 찍기 (로컬 개발용)
   file:
-    storage-path: ${FILE_STORAGE_PATH:./uploads}   # 업로드 파일 저장 폴더
+    storage-type: ${FILE_STORAGE_TYPE:local}       # local(로컬 디스크) | s3
+    storage-path: ${FILE_STORAGE_PATH:./uploads}   # 업로드 파일 저장 폴더 (local)
+    s3:                                            # s3 일 때. 접근 키는 AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY 환경변수 또는 IAM 역할
+      bucket: ${FILE_S3_BUCKET:}
+      region: ${FILE_S3_REGION:ap-northeast-2}
+      endpoint: ${FILE_S3_ENDPOINT:}               # S3 호환 저장소(MinIO 등) 주소. AWS 면 비움
+      path-style-access: ${FILE_S3_PATH_STYLE:false}
+      prefix: ${FILE_S3_PREFIX:}                   # 버킷 안 폴더 (예: uploads/)
     allowed-extensions: [ jpg, jpeg, png, gif, webp, pdf, txt, csv, xlsx, docx, pptx, hwp, zip ]
     orphan-grace-period: 1d                          # 이보다 오래된 고아 파일만 정리
     orphan-cleanup-cron: "0 30 4 * * *"              # 고아 파일 정리 (매일 04:30, 서울)

@@ -317,8 +317,16 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
   - 예: `virus.exe` 를 `photo.png` 로 이름만 바꾸면 거부. Tika 가 모르는 확장자(hwp 등)도 실행 파일·스크립트는 거부
 - Content-Type 은 클라이언트가 보낸 값이 아니라 **검사한 형식으로** 정함
 - DB 와 파일을 맞춤: DB 저장이 롤백되면 올린 파일도 삭제, 삭제는 DB 커밋 후 파일 삭제
-- 저장소 바꾸기(S3 등): `FileStorage` 인터페이스 구현만 새로 만들면 됨 (지금은 `LocalFileStorage`)
-- 저장 폴더: `FILE_STORAGE_PATH` (기본 `./uploads`, Docker 는 `/app/uploads` 볼륨)
+- 저장소 선택: `FILE_STORAGE_TYPE` (`app.file.storage-type`)
+
+| 값 | 저장 위치 | 설정 |
+|---|---|---|
+| `local` (기본) | 로컬 디스크 | `FILE_STORAGE_PATH` (기본 `./uploads`, Docker 는 `/app/uploads` 볼륨) |
+| `s3` | AWS S3 / S3 호환 (MinIO 등) | `FILE_S3_BUCKET`(필수), `FILE_S3_REGION`(기본 서울), `FILE_S3_PREFIX`, S3 호환이면 `FILE_S3_ENDPOINT` + `FILE_S3_PATH_STYLE=true` |
+
+- S3 접근 키는 **설정 파일에 넣지 않습니다**: `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` 환경변수 또는 서버의 IAM 역할(권장)
+- S3 키 = `{prefix}yyyy/MM/dd/{uuid}.{확장자}`. DB 경로는 로컬과 같은 형식이라 저장소를 바꿔도 코드 변경 없음 (기존 파일은 직접 옮겨야 함)
+- 다른 저장소: `FileStorage` 인터페이스 구현을 추가
 
 ### 공통코드 (enum)
 - `CommonCode` 를 구현한 enum 을 만들면 **자동으로** `/api/v1/common-codes` 에 나타납니다.
@@ -400,6 +408,10 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 - 규칙: palantir-java-format (4칸 들여쓰기, 120자), 안 쓰는 import 제거, 줄 끝 공백 제거
 - IntelliJ: 플러그인 **palantir-java-format** 을 설치하면 `Ctrl + Alt + L` 정렬이 같은 규칙으로 동작합니다.
   설치하지 않았다면 커밋 전에 Gradle 창 → `Tasks > spotless > spotlessApply` 를 더블클릭하세요.
+
+### S3 테스트
+- `S3FileStorageTest`: 가짜 S3Client 로 키 규칙·경로 검사 확인 (Docker 불필요)
+- `S3FileStorageIntegrationTest`: S3 호환 가짜 서버(Adobe S3Mock)를 Docker 로 띄워 실제 저장·읽기·삭제 (Docker 없으면 건너뜀)
 
 ### 실제 MySQL 테스트 (Testcontainers)
 

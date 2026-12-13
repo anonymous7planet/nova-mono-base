@@ -6,25 +6,23 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Clock;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.PathResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
 /**
- * 로컬 디스크 파일 저장소.
+ * 로컬 디스크 파일 저장소 (기본, app.file.storage-type=local).
  * <p>
  * 날짜별 폴더(yyyy/MM/dd)에 저장해 한 폴더에 파일이 너무 많이 쌓이지 않게 한다.
  * 저장 폴더 밖의 경로(../ 등)는 거부한다.
  */
 @Slf4j
 @Component
+@ConditionalOnProperty(prefix = "app.file", name = "storage-type", havingValue = "local", matchIfMissing = true)
 public class LocalFileStorage implements FileStorage {
-
-    private static final DateTimeFormatter DATE_DIR = DateTimeFormatter.ofPattern("yyyy/MM/dd");
 
     private final Path root;
     private final Clock clock;
@@ -42,14 +40,7 @@ public class LocalFileStorage implements FileStorage {
 
     @Override
     public String store(InputStream content, String storedName) {
-        if (storedName == null
-                || storedName.isBlank()
-                || storedName.contains("/")
-                || storedName.contains("\\")
-                || storedName.contains("..")) {
-            throw new FileStorageException("저장 이름에 경로를 넣을 수 없습니다: " + storedName);
-        }
-        String relative = LocalDate.now(clock).format(DATE_DIR) + "/" + storedName;
+        String relative = StoredPaths.newPath(storedName, clock);
         Path target = resolve(relative);
         try (content) {
             Files.createDirectories(target.getParent());

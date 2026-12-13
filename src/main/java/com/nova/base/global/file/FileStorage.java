@@ -6,8 +6,12 @@ import java.util.stream.Stream;
 import org.springframework.core.io.Resource;
 
 /**
- * 파일 저장소. 지금은 로컬 디스크({@link LocalFileStorage})를 쓰고,
- * 나중에 S3 같은 외부 저장소로 바꿀 때는 이 인터페이스의 구현만 새로 만들면 된다.
+ * 파일 저장소. app.file.storage-type 으로 고른다.
+ * <ul>
+ *     <li>local (기본): 로컬 디스크 ({@link LocalFileStorage})</li>
+ *     <li>s3: AWS S3 또는 S3 호환 저장소 ({@link S3FileStorage})</li>
+ * </ul>
+ * 다른 저장소가 필요하면 이 인터페이스의 구현만 새로 만들면 된다.
  */
 public interface FileStorage {
 
