@@ -51,7 +51,7 @@ services:
       - "8080:8080"
 
   prometheus:
-    image: prom/prometheus:v3.5.0
+    image: prom/prometheus:v3.16.0
     container_name: nova-prometheus
     profiles: [ monitoring ]     # --profile monitoring 을 줄 때만 실행
     volumes:
