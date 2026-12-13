@@ -201,6 +201,16 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 - `page` 는 **1부터**, `size` 최대 100
 - 도메인 검색 요청은 `SearchRequestDto` 를 상속 (예: `MemberSearchRequest`)
 
+### 예약 작업 (@Scheduled)
+
+| 작업 | 시각 (서울) | 하는 일 |
+|---|---|---|
+| `RefreshTokenCleanupJob` | 매일 04:00 (`app.auth.refresh-token-cleanup-cron`) | 만료된 Refresh Token 삭제 |
+
+- 전체 끄기: `app.scheduling.enabled=false`
+- 서버를 여러 대 띄우면 모든 서버에서 실행됩니다. 지금 작업은 여러 번 실행돼도 안전합니다.
+  한 서버에서만 실행해야 하는 작업이 생기면 ShedLock 같은 분산 락을 추가하세요.
+
 ### 동적 쿼리 (QueryDSL)
 
 > 비유: 조건 블록을 끼웠다 뺐다 하는 레고. 값이 들어온 조건만 where 절에 붙는다.

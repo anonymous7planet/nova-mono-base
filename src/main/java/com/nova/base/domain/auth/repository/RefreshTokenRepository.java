@@ -21,4 +21,9 @@ public interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long
     @Modifying
     @Query("delete from RefreshToken r where r.memberId = :memberId")
     int deleteAllByMemberId(@Param("memberId") Long memberId);
+
+    /** 전체 회원의 만료된 토큰 정리 (예약 작업용) */
+    @Modifying
+    @Query("delete from RefreshToken r where r.expiresAt <= :now")
+    int deleteAllExpired(@Param("now") LocalDateTime now);
 }

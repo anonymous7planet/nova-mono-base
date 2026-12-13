@@ -62,7 +62,10 @@ app:
     public-key-location: ${JWT_PUBLIC_KEY_LOCATION:}
     access-token-ttl: 30m
     refresh-token-ttl: 14d
+  scheduling:
+    enabled: true                    # 예약 작업 켜기 (false 면 모두 끔)
   auth:
+    refresh-token-cleanup-cron: "0 0 4 * * *"   # 만료 토큰 정리 (초 분 시 일 월 요일, 서울 시간)
     login-lock:
       max-attempts: 5                # 연속 실패 허용 횟수
       lock-duration: 15m             # 잠금 시간
