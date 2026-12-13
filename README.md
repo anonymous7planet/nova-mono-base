@@ -209,6 +209,7 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 | 작업 | 시각 (서울) | 하는 일 |
 |---|---|---|
 | `RefreshTokenCleanupJob` | 매일 04:00 (`app.auth.refresh-token-cleanup-cron`) | 만료된 Refresh Token 삭제 |
+| `OrphanFileCleanupJob` | 매일 04:30 (`app.file.orphan-cleanup-cron`) | DB 에 없는 고아 파일 삭제 (1일 지난 것만, `app.file.orphan-grace-period`) |
 
 - 전체 끄기: `app.scheduling.enabled=false`
 - 서버를 여러 대 띄우면 모든 서버에서 실행됩니다. 지금 작업은 여러 번 실행돼도 안전합니다.

@@ -8,6 +8,7 @@ import java.nio.file.StandardCopyOption;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.PathResource;
 import org.springframework.core.io.Resource;
@@ -74,6 +75,24 @@ public class LocalFileStorage implements FileStorage {
             Files.deleteIfExists(resolve(storedPath));
         } catch (IOException e) {
             throw new FileStorageException("파일을 지우지 못했습니다: " + storedPath, e);
+        }
+    }
+
+    @Override
+    public Stream<StoredFile> listAll() {
+        try {
+            return Files.walk(root).filter(Files::isRegularFile).map(this::toStoredFile);
+        } catch (IOException e) {
+            throw new FileStorageException("파일 목록을 읽지 못했습니다.", e);
+        }
+    }
+
+    private StoredFile toStoredFile(Path path) {
+        try {
+            String relative = root.relativize(path).toString().replace('\\', '/');
+            return new StoredFile(relative, Files.getLastModifiedTime(path).toInstant());
+        } catch (IOException e) {
+            throw new FileStorageException("파일 정보를 읽지 못했습니다: " + path, e);
         }
     }
 

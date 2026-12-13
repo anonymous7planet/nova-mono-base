@@ -38,8 +38,8 @@ class FileServiceTest {
 
     @BeforeEach
     void setUp() {
-        fileService =
-                new FileService(uploadFileRepository, fileStorage, new FileProperties("./uploads", List.of("txt")));
+        fileService = new FileService(
+                uploadFileRepository, fileStorage, new FileProperties("./uploads", List.of("txt"), null));
     }
 
     private static FileErrorCode errorCodeOf(Throwable e) {

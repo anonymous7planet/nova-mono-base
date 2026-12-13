@@ -72,6 +72,8 @@ app:
   file:
     storage-path: ${FILE_STORAGE_PATH:./uploads}   # 업로드 파일 저장 폴더
     allowed-extensions: [ jpg, jpeg, png, gif, webp, pdf, txt, csv, xlsx, docx, pptx, hwp, zip ]
+    orphan-grace-period: 1d                          # 이보다 오래된 고아 파일만 정리
+    orphan-cleanup-cron: "0 30 4 * * *"              # 고아 파일 정리 (매일 04:30, 서울)
   init-admin:                        # 값이 있으면 시작 시 관리자 계정 생성 (이미 있으면 건너뜀)
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

@@ -27,7 +27,7 @@ class LocalFileStorageTest {
 
     @BeforeEach
     void setUp() {
-        storage = new LocalFileStorage(new FileProperties(root.toString(), List.of("txt")), CLOCK);
+        storage = new LocalFileStorage(new FileProperties(root.toString(), List.of("txt"), null), CLOCK);
     }
 
     @Test
@@ -53,6 +53,18 @@ class LocalFileStorageTest {
     }
 
     @Test
+    @DisplayName("저장소의 모든 파일을 상대 경로로 나열한다")
+    void listAll() {
+        storage.store(new ByteArrayInputStream(new byte[] {1}), "a.txt");
+        storage.store(new ByteArrayInputStream(new byte[] {1}), "b.txt");
+
+        try (var files = storage.listAll()) {
+            assertThat(files.map(FileStorage.StoredFile::path))
+                    .containsExactlyInAnyOrder("2026/12/13/a.txt", "2026/12/13/b.txt");
+        }
+    }
+
+    @Test
     @DisplayName("저장 폴더 밖의 경로(../)는 거부한다")
     void pathTraversal() {
         assertThatThrownBy(() -> storage.load("../../etc/passwd")).isInstanceOf(FileStorageException.class);
@@ -63,7 +75,7 @@ class LocalFileStorageTest {
     @Test
     @DisplayName("허용 확장자는 대소문자를 구분하지 않는다")
     void allowedExtensions() {
-        FileProperties properties = new FileProperties(null, List.of("PNG", "pdf"));
+        FileProperties properties = new FileProperties(null, List.of("PNG", "pdf"), null);
 
         assertThat(properties.storagePath()).isEqualTo("./uploads");
         assertThat(properties.isAllowed("png")).isTrue();

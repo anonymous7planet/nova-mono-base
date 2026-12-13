@@ -1,6 +1,8 @@
 package com.nova.base.global.file;
 
 import java.io.InputStream;
+import java.time.Instant;
+import java.util.stream.Stream;
 import org.springframework.core.io.Resource;
 
 /**
@@ -23,4 +25,10 @@ public interface FileStorage {
 
     /** 상대 경로의 파일을 지운다. 이미 없으면 무시 */
     void delete(String storedPath);
+
+    /** 저장소의 모든 파일 (정리 작업용). 사용 후 close 해야 한다 (try-with-resources) */
+    Stream<StoredFile> listAll();
+
+    /** 저장된 파일 한 개의 정보 */
+    record StoredFile(String path, Instant lastModified) {}
 }

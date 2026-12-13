@@ -8,4 +8,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface UploadFileRepository extends JpaRepository<UploadFile, Long> {
 
     Optional<UploadFile> findByUuid(UUID uuid);
+
+    boolean existsByStoredPath(String storedPath);
 }
