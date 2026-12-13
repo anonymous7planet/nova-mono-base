@@ -174,7 +174,7 @@ class AuthControllerTest {
     }
 
     @Test
-    @DisplayName("회원 탈퇴: 이후 로그인 불가(A001), 토큰 재발급 불가(A002)")
+    @DisplayName("회원 탈퇴: 이후 로그인 불가(A001), 토큰 재발급 불가(A002), 같은 이메일로 재가입 가능")
     void withdraw() throws Exception {
         JsonNode tokens = login();
 

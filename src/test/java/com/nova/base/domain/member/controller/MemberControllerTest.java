@@ -15,6 +15,7 @@ import com.nova.base.domain.member.dto.MemberUpdateRequest;
 import com.nova.base.domain.member.type.Gender;
 import com.nova.base.domain.member.type.MemberRole;
 import com.nova.base.domain.member.type.MemberStatus;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -201,5 +202,17 @@ class MemberControllerTest {
                 .andExpect(jsonPath("$.success").value(true));
 
         mockMvc.perform(get("/api/v1/members/{uuid}", uuid).with(admin())).andExpect(status().isNotFound());
+
+        // Soft Delete: 행은 남아 있고 삭제 시각이 기록되며, 개인정보는 비식별화된다
+        Map<String, Object> row =
+                jdbcTemplate.queryForMap("select email, name, deleted_at from member where uuid = ?", uuid);
+        assertThat(row.get("deleted_at")).isNotNull();
+        assertThat(row.get("email")).isEqualTo("deleted-" + uuid + "@withdrawn.invalid");
+        assertThat(row.get("name")).isEqualTo("탈퇴회원");
+
+        // 삭제된 회원은 목록에서도 빠지고, 같은 이메일로 다시 가입할 수 있다
+        mockMvc.perform(get("/api/v1/members").param("keyword", "withdrawn").with(admin()))
+                .andExpect(jsonPath("$.data.content.length()").value(0));
+        signUp("del@nova.com", "홍길동").andExpect(status().isCreated());
     }
 }

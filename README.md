@@ -148,6 +148,11 @@ spring:
 ### 엔티티 / ID
 - 회원 PK: 내부 `id`(BIGINT 자동 증가, 조인 전용) + 외부 `uuid`(API·토큰에 사용)
 - `BaseEntity` 를 상속하면 `createdAt/updatedAt/createdBy/updatedBy` 자동 입력 (등록자 = 로그인 회원 UUID)
+- **Soft Delete** (회원): 지우면 실제로 삭제하지 않고 `deleted_at` 에 시각만 기록 (Hibernate 표준 `@SoftDelete`)
+  - 삭제된 행은 JPA 조회에서 자동으로 빠짐. **네이티브 SQL 은 `deleted_at IS NULL` 조건을 직접 넣어야 함**
+  - 탈퇴 시 이메일·이름·비밀번호를 비식별화 → 같은 이메일로 재가입 가능
+  - 삭제 후처리는 `MemberDeletedEvent` 리스너가 담당 (예: Refresh Token 삭제). 도메인끼리 직접 의존하지 않음
+  - 다른 엔티티에 적용: 엔티티에 `@SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at")` + Flyway 로 컬럼 추가
 
 
 ### 공통 응답

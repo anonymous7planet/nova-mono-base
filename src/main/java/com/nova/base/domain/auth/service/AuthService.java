@@ -10,6 +10,7 @@ import com.nova.base.domain.auth.repository.RefreshTokenRepository;
 import com.nova.base.domain.member.entity.Member;
 import com.nova.base.domain.member.exception.MemberErrorCode;
 import com.nova.base.domain.member.repository.MemberRepository;
+import com.nova.base.domain.member.service.MemberService;
 import com.nova.base.global.exception.BusinessException;
 import com.nova.base.global.exception.ForbiddenException;
 import com.nova.base.global.exception.InvalidValueException;
@@ -46,6 +47,7 @@ public class AuthService {
     private static final int REFRESH_TOKEN_BYTES = 32;
 
     private final MemberRepository memberRepository;
+    private final MemberService memberService;
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
@@ -125,13 +127,15 @@ public class AuthService {
         refreshTokenRepository.deleteAllByMemberId(member.getId());
     }
 
-    /** 회원 탈퇴. 비밀번호로 본인 확인 후 회원과 Refresh Token 을 삭제한다. */
+    /**
+     * 회원 탈퇴. 비밀번호로 본인 확인 후 회원 삭제(Soft Delete)를 맡긴다.
+     * Refresh Token 은 MemberDeletedEvent 리스너가 지운다.
+     */
     public void withdraw(UUID memberUuid, WithdrawRequest request) {
         Member member = findMember(memberUuid);
         verifyPassword(member, request.password());
-        refreshTokenRepository.deleteAllByMemberId(member.getId());
-        memberRepository.delete(member);
-        log.info("회원 탈퇴: member={}", member.getUuid());
+        memberService.delete(memberUuid);
+        log.info("회원 탈퇴: member={}", memberUuid);
     }
 
     private Member findMember(UUID memberUuid) {

@@ -92,6 +92,21 @@ class MySqlIntegrationTest {
         assertThat(count).isZero();
     }
 
+    @Test
+    @DisplayName("Soft Delete: 행은 남고 deleted_at 이 기록되며, JPA 조회에서는 빠진다")
+    void softDeleteOnMySql() {
+        Member saved = memberRepository.saveAndFlush(member("soft@nova.com"));
+
+        memberRepository.delete(saved);
+        memberRepository.flush();
+
+        assertThat(memberRepository.findByUuid(saved.getUuid())).isEmpty();
+        assertThat(memberRepository.existsByEmail("soft@nova.com")).isFalse();
+        Integer deleted = jdbcTemplate.queryForObject(
+                "select count(*) from member where id = ? and deleted_at is not null", Integer.class, saved.getId());
+        assertThat(deleted).isEqualTo(1);
+    }
+
     private Member member(String email) {
         return Member.builder()
                 .email(email)

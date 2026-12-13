@@ -17,6 +17,7 @@ import com.nova.base.domain.auth.exception.AuthErrorCode;
 import com.nova.base.domain.auth.repository.RefreshTokenRepository;
 import com.nova.base.domain.member.entity.Member;
 import com.nova.base.domain.member.repository.MemberRepository;
+import com.nova.base.domain.member.service.MemberService;
 import com.nova.base.domain.member.type.Gender;
 import com.nova.base.domain.member.type.MemberRole;
 import com.nova.base.domain.member.type.MemberStatus;
@@ -57,6 +58,9 @@ class AuthServiceTest {
     private MemberRepository memberRepository;
 
     @Mock
+    private MemberService memberService;
+
+    @Mock
     private RefreshTokenRepository refreshTokenRepository;
 
     @Mock
@@ -73,6 +77,7 @@ class AuthServiceTest {
         JwtProperties props = new JwtProperties("nova", null, null, Duration.ofMinutes(30), Duration.ofDays(14));
         authService = new AuthService(
                 memberRepository,
+                memberService,
                 refreshTokenRepository,
                 passwordEncoder,
                 jwtTokenProvider,
@@ -287,14 +292,13 @@ class AuthServiceTest {
         }
 
         @Test
-        @DisplayName("성공: 비밀번호 확인 후 회원·Refresh Token 삭제")
+        @DisplayName("성공: 비밀번호 확인 후 회원 삭제(Soft Delete)를 MemberService 에 맡김")
         void success() {
             given(passwordEncoder.matches("pw", "{bcrypt}x")).willReturn(true);
 
             authService.withdraw(member.getUuid(), new WithdrawRequest("pw"));
 
-            then(refreshTokenRepository).should().deleteAllByMemberId(1L);
-            then(memberRepository).should().delete(member);
+            then(memberService).should().delete(member.getUuid());
         }
 
         @Test
@@ -304,7 +308,7 @@ class AuthServiceTest {
 
             assertThatThrownBy(() -> authService.withdraw(member.getUuid(), new WithdrawRequest("bad")))
                     .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(AuthErrorCode.PASSWORD_MISMATCH));
-            then(memberRepository).should(never()).delete(any());
+            then(memberService).should(never()).delete(any());
         }
     }
 

@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.BDDMockito.then;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 
 import com.nova.base.domain.member.dto.MemberCreateRequest;
@@ -13,6 +14,7 @@ import com.nova.base.domain.member.dto.MemberResponse;
 import com.nova.base.domain.member.dto.MemberSearchRequest;
 import com.nova.base.domain.member.dto.MemberUpdateRequest;
 import com.nova.base.domain.member.entity.Member;
+import com.nova.base.domain.member.event.MemberDeletedEvent;
 import com.nova.base.domain.member.exception.MemberErrorCode;
 import com.nova.base.domain.member.repository.MemberRepository;
 import com.nova.base.domain.member.type.Gender;
@@ -29,9 +31,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -49,6 +53,9 @@ class MemberServiceTest {
 
     @Mock
     private PasswordEncoder passwordEncoder;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
 
     @InjectMocks
     private MemberService memberService;
@@ -171,13 +178,21 @@ class MemberServiceTest {
     }
 
     @Test
-    @DisplayName("회원 삭제: 조회 후 삭제 호출")
+    @DisplayName("회원 삭제: 개인정보 비식별화 → 반영 → Soft Delete → 삭제 이벤트 발행 (이 순서)")
     void delete() {
         Member member = member(1L);
         given(memberRepository.findByUuid(member.getUuid())).willReturn(Optional.of(member));
 
         memberService.delete(member.getUuid());
 
-        then(memberRepository).should().delete(member);
+        assertThat(member.getEmail()).isEqualTo("deleted-" + member.getUuid() + "@withdrawn.invalid");
+        assertThat(member.getName()).isEqualTo("탈퇴회원");
+        assertThat(member.getPassword()).isEmpty();
+        assertThat(member.getStatus()).isEqualTo(MemberStatus.INACTIVE);
+
+        InOrder inOrder = inOrder(memberRepository, eventPublisher);
+        inOrder.verify(memberRepository).flush();
+        inOrder.verify(memberRepository).delete(member);
+        inOrder.verify(eventPublisher).publishEvent(new MemberDeletedEvent(1L, member.getUuid()));
     }
 }

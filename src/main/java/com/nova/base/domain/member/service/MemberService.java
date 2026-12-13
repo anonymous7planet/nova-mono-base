@@ -5,6 +5,7 @@ import com.nova.base.domain.member.dto.MemberResponse;
 import com.nova.base.domain.member.dto.MemberSearchRequest;
 import com.nova.base.domain.member.dto.MemberUpdateRequest;
 import com.nova.base.domain.member.entity.Member;
+import com.nova.base.domain.member.event.MemberDeletedEvent;
 import com.nova.base.domain.member.exception.MemberErrorCode;
 import com.nova.base.domain.member.repository.MemberRepository;
 import com.nova.base.global.common.response.PageResponse;
@@ -12,6 +13,7 @@ import com.nova.base.global.exception.DuplicateException;
 import com.nova.base.global.exception.NotFoundException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -28,6 +30,7 @@ public class MemberService {
 
     private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public MemberResponse create(MemberCreateRequest request) {
@@ -69,9 +72,21 @@ public class MemberService {
         return MemberResponse.from(member);
     }
 
+    /**
+     * 회원 삭제 (Soft Delete). 관리자 삭제·본인 탈퇴 모두 여기를 거친다.
+     * <ol>
+     *     <li>개인정보 비식별화 → DB 반영(flush). 삭제 예정 엔티티의 변경은 Hibernate 가 버리므로 먼저 반영한다</li>
+     *     <li>deleted_at 기록</li>
+     *     <li>{@link MemberDeletedEvent} 발행 → 다른 도메인 후처리 (예: Refresh Token 삭제)</li>
+     * </ol>
+     */
     @Transactional
     public void delete(UUID uuid) {
-        memberRepository.delete(findMember(uuid));
+        Member member = findMember(uuid);
+        member.anonymize();
+        memberRepository.flush();
+        memberRepository.delete(member);
+        eventPublisher.publishEvent(new MemberDeletedEvent(member.getId(), member.getUuid()));
     }
 
     /** 외부 ID(UUID) 로 회원 조회. 없으면 NotFoundException(M001) */

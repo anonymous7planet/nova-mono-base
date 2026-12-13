@@ -18,6 +18,8 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.SoftDelete;
+import org.hibernate.annotations.SoftDeleteType;
 import org.hibernate.type.SqlTypes;
 
 /**
@@ -26,10 +28,13 @@ import org.hibernate.type.SqlTypes;
  *     <li>id   : 내부 PK (자동 증가). 조인·외래키 전용, API 로 노출하지 않음</li>
  *     <li>uuid : 외부 ID. API 경로·응답·JWT sub 에 사용</li>
  * </ul>
+ * <b>Soft Delete</b>: {@code delete} 하면 실제로 지우지 않고 deleted_at 에 시각만 기록한다.
+ * 삭제된 회원은 JPA 조회(findBy..., JPQL)에서 자동으로 빠진다. (네이티브 SQL 은 직접 조건을 넣어야 함)
  */
 @Getter
 @Entity
 @Table(name = "member")
+@SoftDelete(strategy = SoftDeleteType.TIMESTAMP, columnName = "deleted_at")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Member extends BaseEntity {
 
@@ -88,6 +93,21 @@ public class Member extends BaseEntity {
         this.gender = gender;
         this.status = status;
         this.role = role;
+    }
+
+    /**
+     * 탈퇴 전 개인정보 비식별화.
+     * <ul>
+     *     <li>이메일을 바꿔 같은 이메일로 다시 가입할 수 있게 한다 (이메일 유니크 제약 회피)</li>
+     *     <li>이름·비밀번호를 지워 개인정보를 남기지 않는다</li>
+     * </ul>
+     */
+    public void anonymize() {
+        this.email = "deleted-" + uuid + "@withdrawn.invalid";
+        this.name = "탈퇴회원";
+        this.password = "";
+        this.status = MemberStatus.INACTIVE;
+        resetLoginFailure();
     }
 
     /** 비밀번호 변경 (암호화된 값만 받는다) */
