@@ -341,6 +341,13 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 
 - 보안 취약점 PR 은 저장소 **Settings → Code security → Dependabot security updates** 를 켜야 합니다.
 
+### 작업 규칙 (Git)
+
+1. `main` 에 직접 커밋하지 않고 작업마다 브랜치 → PR
+2. PR 을 열면 `.github/pull_request_template.md` 양식이 자동으로 채워집니다
+3. CI(빌드·테스트·Docker) 통과 후 병합
+4. 커밋 메시지: 첫 줄 `[Type] 한국어 요약`, 빈 줄, `- 변경 내용` 불릿 (Type: Feat · Fix · Refactor · Docs · Test · Chore)
+
 ## 6. 새 프로젝트로 가져다 쓰기
 
 1. 이 저장소를 복사
