@@ -1,8 +1,8 @@
 # 사전 준비: .env.example 을 .env 로 복사하고 비밀번호를 채우세요.
 # MySQL 만 실행      : docker compose up -d
 # MySQL + 앱 함께 실행: docker compose --profile app up -d --build
-# + 모니터링(Prometheus) : docker compose --profile app --profile monitoring up -d --build
-#                          → http://localhost:9090
+# + 모니터링            : docker compose --profile app --profile monitoring up -d --build
+#                          → Prometheus http://localhost:9090, Grafana http://localhost:3001
 services:
   mysql:
     image: mysql:8.4
@@ -59,6 +59,23 @@ services:
     ports:
       - "9090:9090"
 
+  grafana:
+    image: grafana/grafana:12.0.0
+    container_name: nova-grafana
+    profiles: [ monitoring ]
+    depends_on: [ prometheus ]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}   # 로컬 전용. 처음 로그인 시 변경 권장
+      GF_USERS_DEFAULT_LANGUAGE: ko-KR
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - nova-grafana-data:/var/lib/grafana
+    ports:
+      - "3001:3000"              # 3000 은 프론트엔드 개발 서버와 겹쳐서 3001 사용
+
 volumes:
   nova-mysql-data:
   nova-uploads:
+  nova-grafana-data:

@@ -42,8 +42,11 @@ gradlew.bat bootRun
 |---|---|
 | http://localhost:8080/actuator/prometheus | 지표 (JVM, HTTP 요청 수·응답 시간, DB 커넥션 풀 등) |
 | http://localhost:9090 | Prometheus 화면 (`docker compose --profile app --profile monitoring up -d --build`) |
+| http://localhost:3001 | **Grafana 대시보드** (아이디 `admin`, 비밀번호 `GRAFANA_ADMIN_PASSWORD`, 기본 `admin`) → Nova 폴더 → "Nova 서비스 개요" |
 
-- 모든 지표에 `application="nova-mono-base"` 태그가 붙어 여러 서비스를 구분할 수 있습니다.
+- 모든 지표에 `application="nova-mono-base"` 태그가 붙어 여러 서비스를 구분할 수 있습니다. (대시보드 위쪽 "서비스" 선택)
+- 대시보드 내용: 초당 요청 수, 5xx 에러 비율, 응답 시간 p95, API 별 요청·응답 시간, ERROR 로그 수, JVM 메모리, CPU, DB 커넥션 풀, 스레드
+- 대시보드는 `monitoring/grafana/dashboards/*.json` 에 넣으면 자동으로 불러옵니다. 화면에서 고친 뒤 JSON 으로 내보내 저장하세요.
 - **운영(prod)은 관리용 포트 8081 로 분리**됩니다 (`MANAGEMENT_PORT`). 8081 은 외부에 열지 말고 내부망에서만 접근하세요.
 
 ### Docker 로 실행

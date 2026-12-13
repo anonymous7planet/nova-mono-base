@@ -57,3 +57,11 @@ jobs:
           docker run --rm --entrypoint promtool
           -v "$PWD/monitoring:/monitoring:ro"
           prom/prometheus:v3.5.0 check config /monitoring/prometheus.yml
+
+      - name: compose 설정·모니터링 이미지 확인
+        env:
+          DB_PASSWORD: ci
+          DB_ROOT_PASSWORD: ci
+        run: |
+          docker compose --profile app --profile monitoring config --quiet
+          docker compose --profile monitoring pull prometheus grafana
