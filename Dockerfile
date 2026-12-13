@@ -23,7 +23,7 @@ WORKDIR /app
 
 # root 가 아닌 전용 사용자로 실행 (보안)
 RUN groupadd --system app && useradd --system --gid app --home /app app \
- && mkdir -p /app/logs && chown app:app /app/logs
+ && mkdir -p /app/logs /app/uploads && chown app:app /app/logs /app/uploads
 
 # 자주 안 바뀌는 레이어부터 복사 → 배포 시 바뀐 레이어만 전송
 COPY --from=build /workspace/extracted/dependencies/ ./
@@ -33,6 +33,7 @@ COPY --from=build /workspace/extracted/application/ ./
 
 ENV TZ=Asia/Seoul \
     LOG_PATH=/app/logs \
+    FILE_STORAGE_PATH=/app/uploads \
     SPRING_PROFILES_ACTIVE=prod \
     JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
 

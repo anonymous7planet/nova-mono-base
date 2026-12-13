@@ -15,6 +15,10 @@ spring:
     locations: classpath:db/migration
   jackson:
     time-zone: Asia/Seoul
+  servlet:
+    multipart:
+      max-file-size: 10MB       # 파일 1개 최대 크기 (넘으면 413 C012)
+      max-request-size: 20MB    # 요청 전체 최대 크기
   web:
     resources:
       add-mappings: true
@@ -62,6 +66,9 @@ app:
     login-lock:
       max-attempts: 5                # 연속 실패 허용 횟수
       lock-duration: 15m             # 잠금 시간
+  file:
+    storage-path: ${FILE_STORAGE_PATH:./uploads}   # 업로드 파일 저장 폴더
+    allowed-extensions: [ jpg, jpeg, png, gif, webp, pdf, txt, csv, xlsx, docx, pptx, hwp, zip ]
   init-admin:                        # 값이 있으면 시작 시 관리자 계정 생성 (이미 있으면 건너뜀)
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

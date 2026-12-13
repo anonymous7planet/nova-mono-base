@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 /**
  * 예외 → 공통 응답 변환 검증. 스프링 전체를 띄우지 않고 테스트용 컨트롤러로 빠르게 확인한다.
@@ -31,6 +32,14 @@ class GlobalExceptionHandlerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(new TestController())
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
+    }
+
+    @Test
+    @DisplayName("업로드 크기 초과 → 413 + C012")
+    void payloadTooLarge() throws Exception {
+        mockMvc.perform(get("/test/too-large"))
+                .andExpect(status().isPayloadTooLarge())
+                .andExpect(jsonPath("$.error.code").value("C012"));
     }
 
     @Test
@@ -109,6 +118,11 @@ class GlobalExceptionHandlerTest {
 
     @RestController
     static class TestController {
+
+        @GetMapping("/test/too-large")
+        void tooLarge() {
+            throw new MaxUploadSizeExceededException(10 * 1024 * 1024);
+        }
 
         @GetMapping("/test/not-found")
         void notFound() {

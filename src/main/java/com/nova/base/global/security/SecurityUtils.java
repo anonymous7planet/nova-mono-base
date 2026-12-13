@@ -21,4 +21,11 @@ public final class SecurityUtils {
         }
         throw new UnauthorizedException();
     }
+
+    /** 현재 로그인한 사용자가 이 권한(예: "ADMIN")을 가졌는지 */
+    public static boolean hasRole(String role) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication != null
+                && authentication.getAuthorities().stream().anyMatch(a -> ("ROLE_" + role).equals(a.getAuthority()));
+    }
 }

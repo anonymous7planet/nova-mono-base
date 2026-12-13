@@ -46,6 +46,7 @@ services:
       # JWT_PUBLIC_KEY_LOCATION: file:/app/secrets/jwt-public.pem
     volumes:
       - ./secrets:/app/secrets:ro
+      - nova-uploads:/app/uploads        # 업로드 파일 (컨테이너를 지워도 유지)
     ports:
       - "8080:8080"
 
@@ -60,3 +61,4 @@ services:
 
 volumes:
   nova-mysql-data:
+  nova-uploads:

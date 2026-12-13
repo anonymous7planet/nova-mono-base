@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
@@ -94,6 +96,22 @@ public class GlobalExceptionHandler {
     }
 
     /** JSON 문법 오류, enum 에 없는 값 등 */
+    /** multipart 파트 누락 (예: 파일 업로드에서 file 필드 없음) */
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingPart(MissingServletRequestPartException e) {
+        log.warn("[MissingPart] {}", e.getRequestPartName());
+        String message = "필수 파트 '%s' 가 없습니다.".formatted(e.getRequestPartName());
+        return toResponse(
+                CommonErrorCode.MISSING_PARAMETER, ErrorResponse.of(CommonErrorCode.MISSING_PARAMETER, message));
+    }
+
+    /** 업로드 크기 초과 (spring.servlet.multipart.max-file-size / max-request-size) */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMaxUploadSize(MaxUploadSizeExceededException e) {
+        log.warn("[MaxUploadSize] {}", e.getMessage());
+        return toResponse(CommonErrorCode.PAYLOAD_TOO_LARGE, ErrorResponse.of(CommonErrorCode.PAYLOAD_TOO_LARGE));
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotReadable(HttpMessageNotReadableException e) {
         log.warn("[NotReadable] {}", e.getMessage());

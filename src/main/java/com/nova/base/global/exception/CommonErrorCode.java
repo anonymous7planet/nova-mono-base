@@ -21,6 +21,7 @@ public enum CommonErrorCode implements ErrorCode {
     DUPLICATE_RESOURCE(HttpStatus.CONFLICT, "C009", "이미 존재하는 리소스입니다."),
     UNSUPPORTED_MEDIA_TYPE(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "C010", "지원하지 않는 Content-Type 입니다."),
     INVALID_TOKEN(HttpStatus.UNAUTHORIZED, "C011", "유효하지 않거나 만료된 토큰입니다."),
+    PAYLOAD_TOO_LARGE(HttpStatus.CONTENT_TOO_LARGE, "C012", "업로드할 수 있는 크기를 넘었습니다."),
     INTERNAL_SERVER_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "C999", "서버 내부 오류가 발생했습니다.");
 
     private final HttpStatus status;

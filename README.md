@@ -154,6 +154,8 @@ spring:
 | C005 / C011 | 토큰 없음 / 토큰 위조·만료 (401) |
 | C006 | 권한 없음 (403) |
 | A001 ~ A007 | 로그인 실패, Refresh Token 무효·만료, 비활성 회원, 로그인 잠금, 현재 비밀번호 불일치, 같은 비밀번호 |
+| F001 ~ F006 | 빈 파일, 허용하지 않은 확장자, 잘못된 파일 이름, 파일 없음, 저장 오류, 본인 파일 아님 |
+| C012 | 업로드 크기 초과 (413) |
 
 ## 4. 공통 규칙
 
@@ -223,6 +225,22 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
   ```
 - **local · dev 에서만 켜짐.** prod 는 꺼져 있습니다 (개인정보·비밀번호 해시가 로그에 남을 수 있음)
 - 켜고 끄기: `decorator.datasource.enabled: true/false`, 형식: `spy.properties`, `P6SpySqlFormatter`
+
+### 파일 업로드
+
+| API (로그인 필요) | 설명 |
+|---|---|
+| `POST /api/v1/files` (multipart, 필드명 `file`) | 업로드 → 파일 정보(uuid, 내려받기 주소) |
+| `GET /api/v1/files/{uuid}/info` | 파일 정보 |
+| `GET /api/v1/files/{uuid}` | 내려받기 (항상 다운로드로 처리, 한글 파일명 지원) |
+| `DELETE /api/v1/files/{uuid}` | 삭제 (올린 본인 또는 ADMIN) |
+
+- 저장: 이름을 UUID 로 바꿔 `uploads/yyyy/MM/dd/` 에 저장 (원래 이름은 DB 에만) → 덮어쓰기·경로 조작 방지
+- 제한: 파일 1개 10MB, 요청 전체 20MB (넘으면 413 C012), 허용 확장자 `app.file.allowed-extensions`
+- Content-Type 은 클라이언트가 보낸 값이 아니라 **확장자로** 정함
+- DB 와 파일을 맞춤: DB 저장이 롤백되면 올린 파일도 삭제, 삭제는 DB 커밋 후 파일 삭제
+- 저장소 바꾸기(S3 등): `FileStorage` 인터페이스 구현만 새로 만들면 됨 (지금은 `LocalFileStorage`)
+- 저장 폴더: `FILE_STORAGE_PATH` (기본 `./uploads`, Docker 는 `/app/uploads` 볼륨)
 
 ### 공통코드 (enum)
 - `CommonCode` 를 구현한 enum 을 만들면 **자동으로** `/api/v1/common-codes` 에 나타납니다.
