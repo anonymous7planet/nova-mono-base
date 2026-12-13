@@ -12,6 +12,7 @@ import com.nova.base.domain.file.repository.UploadFileRepository;
 import com.nova.base.global.exception.BusinessException;
 import com.nova.base.global.file.FileProperties;
 import com.nova.base.global.file.FileStorage;
+import com.nova.base.global.file.FileTypeDetector;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,7 +40,10 @@ class FileServiceTest {
     @BeforeEach
     void setUp() {
         fileService = new FileService(
-                uploadFileRepository, fileStorage, new FileProperties("./uploads", List.of("txt"), null));
+                uploadFileRepository,
+                fileStorage,
+                new FileProperties("./uploads", List.of("txt"), null),
+                new FileTypeDetector());
     }
 
     private static FileErrorCode errorCodeOf(Throwable e) {

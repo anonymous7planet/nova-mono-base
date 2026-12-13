@@ -157,7 +157,7 @@ spring:
 | C005 / C011 | 토큰 없음 / 토큰 위조·만료 (401) |
 | C006 | 권한 없음 (403) |
 | A001 ~ A007 | 로그인 실패, Refresh Token 무효·만료, 비활성 회원, 로그인 잠금, 현재 비밀번호 불일치, 같은 비밀번호 |
-| F001 ~ F006 | 빈 파일, 허용하지 않은 확장자, 잘못된 파일 이름, 파일 없음, 저장 오류, 본인 파일 아님 |
+| F001 ~ F007 | 빈 파일, 허용하지 않은 확장자, 잘못된 파일 이름, 파일 없음, 저장 오류, 본인 파일 아님, 내용·확장자 불일치 |
 | C012 | 업로드 크기 초과 (413) |
 
 ## 4. 공통 규칙
@@ -251,7 +251,9 @@ throw new InvalidValueException(CommonErrorCode.INVALID_INPUT, "시작일이 종
 
 - 저장: 이름을 UUID 로 바꿔 `uploads/yyyy/MM/dd/` 에 저장 (원래 이름은 DB 에만) → 덮어쓰기·경로 조작 방지
 - 제한: 파일 1개 10MB, 요청 전체 20MB (넘으면 413 C012), 허용 확장자 `app.file.allowed-extensions`
-- Content-Type 은 클라이언트가 보낸 값이 아니라 **확장자로** 정함
+- **실제 내용 검사** (Apache Tika): 파일 앞부분(매직 넘버)으로 형식을 판별해 확장자와 다르면 400 F007
+  - 예: `virus.exe` 를 `photo.png` 로 이름만 바꾸면 거부. Tika 가 모르는 확장자(hwp 등)도 실행 파일·스크립트는 거부
+- Content-Type 은 클라이언트가 보낸 값이 아니라 **검사한 형식으로** 정함
 - DB 와 파일을 맞춤: DB 저장이 롤백되면 올린 파일도 삭제, 삭제는 DB 커밋 후 파일 삭제
 - 저장소 바꾸기(S3 등): `FileStorage` 인터페이스 구현만 새로 만들면 됨 (지금은 `LocalFileStorage`)
 - 저장 폴더: `FILE_STORAGE_PATH` (기본 `./uploads`, Docker 는 `/app/uploads` 볼륨)

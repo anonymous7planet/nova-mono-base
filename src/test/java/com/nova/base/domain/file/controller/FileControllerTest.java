@@ -103,6 +103,15 @@ class FileControllerTest {
     }
 
     @Test
+    @DisplayName("확장자만 바꾼 실행 파일(virus.exe → photo.png) → 400 F007")
+    void contentMismatch() throws Exception {
+        byte[] exe = {0x4D, 0x5A, (byte) 0x90, 0x00, 0x03, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00};
+        mockMvc.perform(multipart("/api/v1/files").file(file("photo.png", exe)).with(user(OWNER)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error.code").value("F007"));
+    }
+
+    @Test
     @DisplayName("빈 파일 → 400 F001")
     void emptyFile() throws Exception {
         mockMvc.perform(multipart("/api/v1/files")
@@ -132,7 +141,7 @@ class FileControllerTest {
     @Test
     @DisplayName("삭제: 남의 파일은 403 F006, 본인은 성공 → 이후 404 F004")
     void deleteFile() throws Exception {
-        String uuid = upload("a.txt", new byte[] {1, 2, 3});
+        String uuid = upload("a.txt", "abc".getBytes(StandardCharsets.UTF_8));
 
         mockMvc.perform(delete("/api/v1/files/{uuid}", uuid).with(user(OTHER)))
                 .andExpect(status().isForbidden())

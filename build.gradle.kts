@@ -47,7 +47,8 @@ dependencies {
     implementation("io.github.openfeign.querydsl:querydsl-jpa:$querydslVersion")   // 동적 쿼리
     annotationProcessor("io.github.openfeign.querydsl:querydsl-apt:$querydslAptVersion:jpa")
     annotationProcessor("jakarta.persistence:jakarta.persistence-api")
-    implementation("com.github.gavlyukovskiy:p6spy-spring-boot-starter:2.1.0")   // SQL 로그 (값 포함)
+    implementation("com.github.gavlyukovskiy:p6spy-spring-boot-starter:2.1.0")
+    implementation("org.apache.tika:tika-core:4.3.0")                              // 파일 실제 형식 판별   // SQL 로그 (값 포함)
     runtimeOnly("com.h2database:h2")
     runtimeOnly("com.mysql:mysql-connector-j")
 

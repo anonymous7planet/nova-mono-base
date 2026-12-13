@@ -12,13 +12,12 @@ import com.nova.base.global.exception.NotFoundException;
 import com.nova.base.global.file.FileProperties;
 import com.nova.base.global.file.FileStorage;
 import com.nova.base.global.file.FileStorageException;
+import com.nova.base.global.file.FileTypeDetector;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.MediaType;
-import org.springframework.http.MediaTypeFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -29,7 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 /**
  * 파일 업로드 · 내려받기 · 삭제.
  * <ol>
- *     <li>검사: 빈 파일, 파일 이름, 허용 확장자 (크기는 spring.servlet.multipart 설정이 막음)</li>
+ *     <li>검사: 빈 파일, 파일 이름, 허용 확장자, 실제 내용 형식 (크기는 spring.servlet.multipart 설정이 막음)</li>
  *     <li>저장: 이름은 UUID 로 바꿔 저장 (원래 이름은 DB 에만) → 덮어쓰기·경로 조작 방지</li>
  *     <li>DB 와 파일을 맞춤: DB 저장이 롤백되면 올린 파일도 지우고, 삭제는 DB 커밋 후에 파일을 지운다</li>
  * </ol>
@@ -45,6 +44,7 @@ public class FileService {
     private final UploadFileRepository uploadFileRepository;
     private final FileStorage fileStorage;
     private final FileProperties fileProperties;
+    private final FileTypeDetector fileTypeDetector;
 
     @Transactional
     public FileResponse upload(MultipartFile file) {
@@ -59,14 +59,13 @@ public class FileService {
                     "업로드할 수 없는 파일 형식입니다. (가능: " + String.join(", ", fileProperties.allowedExtensions()) + ")");
         }
 
+        // 파일 앞부분(매직 넘버)으로 실제 형식을 확인 → 확장자만 바꾼 파일 차단
+        String contentType = verifyContent(file, originalName);
+
         UUID uuid = UUID.randomUUID();
         String storedPath = store(file, uuid + "." + extension.toLowerCase(Locale.ROOT));
         deleteFileIfRolledBack(storedPath);
 
-        // Content-Type 은 클라이언트가 보낸 값을 믿지 않고 확장자로 정한다
-        String contentType = MediaTypeFactory.getMediaType(originalName)
-                .orElse(MediaType.APPLICATION_OCTET_STREAM)
-                .toString();
         UploadFile saved =
                 uploadFileRepository.save(new UploadFile(uuid, originalName, storedPath, contentType, file.getSize()));
         return FileResponse.from(saved);
@@ -105,6 +104,18 @@ public class FileService {
         return uploadFileRepository
                 .findByUuid(uuid)
                 .orElseThrow(() -> new NotFoundException(FileErrorCode.FILE_NOT_FOUND));
+    }
+
+    private String verifyContent(MultipartFile file, String originalName) {
+        try {
+            return fileTypeDetector.verify(file.getInputStream(), originalName);
+        } catch (FileTypeDetector.FileTypeMismatchException e) {
+            log.warn("[파일 형식 불일치] {}", e.getMessage());
+            throw new InvalidValueException(FileErrorCode.CONTENT_MISMATCH);
+        } catch (IOException e) {
+            log.error("파일 형식 확인 실패: {}", originalName, e);
+            throw new BusinessException(FileErrorCode.STORAGE_ERROR);
+        }
     }
 
     private String store(MultipartFile file, String storedName) {
