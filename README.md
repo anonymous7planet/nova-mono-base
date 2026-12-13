@@ -9,7 +9,7 @@
 | DB | 로컬: H2(MySQL 모드) / dev·prod: MySQL |
 | DB 이력 관리 | Flyway (`src/main/resources/db/migration`) |
 | API 문서 | Swagger UI (springdoc) |
-| 보안 | Spring Security + JWT (OAuth2 Resource Server 표준), Refresh Token Rotation |
+| 보안 | Spring Security + JWT RS256 (OAuth2 Resource Server 표준), JWKS 공개키, Refresh Token Rotation |
 
 ## 1. 실행
 
@@ -63,11 +63,22 @@ com.nova.base
 
 | 이름 | 설명 | 필수 |
 |---|---|---|
-| `JWT_SECRET` | JWT 서명 키 (Base64, 32바이트 이상). 생성: `openssl rand -base64 32` | prod 필수 (local 은 비우면 임시 키) |
+| `JWT_PRIVATE_KEY_LOCATION` | JWT 서명용 개인키 위치 (예: `file:./secrets/jwt-private.pem`) | prod 필수 (local 은 비우면 임시 키) |
+| `JWT_PUBLIC_KEY_LOCATION` | JWT 검증용 공개키 위치 (예: `file:./secrets/jwt-public.pem`) | prod 필수 (개인키와 함께) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | 시작 시 관리자 계정 생성 (이미 있으면 건너뜀) | 선택 |
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | MySQL 접속 정보 | dev/prod |
 
 IntelliJ: Run/Debug Configurations → `NovaBaseApplication` → **Environment variables** 에 입력
+
+### JWT 키 만들기 (RS256)
+
+Windows 는 **Git Bash** 에서 실행 (openssl 포함). 만든 파일은 `.gitignore` 로 커밋되지 않습니다.
+
+```bash
+mkdir -p secrets
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out secrets/jwt-private.pem   # 개인키 (절대 공유 금지)
+openssl rsa -pubout -in secrets/jwt-private.pem -out secrets/jwt-public.pem                 # 공개키
+```
 
 ## 3. 인증 (JWT)
 
@@ -83,14 +94,27 @@ IntelliJ: Run/Debug Configurations → `NovaBaseApplication` → **Environment v
 
 | URL | 권한 |
 |---|---|
-| `POST /api/v1/members`, `/auth/login`, `/auth/refresh`, `GET /api/v1/common-codes/**` | 누구나 |
+| `POST /api/v1/members`, `/auth/login`, `/auth/refresh`, `GET /api/v1/common-codes/**`, `/.well-known/jwks.json` | 누구나 |
 | `/api/v1/auth/me`, `/auth/logout` | 로그인 |
 | `/api/v1/members/**` (가입 제외) | ADMIN |
 
+- 서명: **RS256** — 개인키(도장)로 서명, 공개키(대조표)로 검증. 공개키는 누구에게 줘도 안전
+- 토큰 헤더 `kid` = 공개키 지문 (키 교체 시 어떤 키인지 구분)
 - 토큰 검증 필터는 스프링 표준 `BearerTokenAuthenticationFilter` 를 사용 (직접 만든 필터 없음)
 - JWT `sub` = 회원 **UUID** (내부 PK 는 노출하지 않음), `roles` = 권한
 - Refresh Token 은 DB 에 **SHA-256 해시**만 저장
 - Swagger: 오른쪽 위 **Authorize** 에 accessToken 입력
+
+**다른 서비스(MSA)에서 이 토큰 검증하기** — 공개키 주소만 설정하면 끝
+
+```yaml
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: http://{이 서비스 주소}/.well-known/jwks.json
+```
 
 | 에러 코드 | 의미 |
 |---|---|

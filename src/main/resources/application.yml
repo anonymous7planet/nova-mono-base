@@ -42,7 +42,9 @@ springdoc:
 app:
   jwt:
     issuer: ${spring.application.name}
-    secret: ${JWT_SECRET:}           # Base64 32바이트 이상. 비우면 로컬용 임시 키 자동 생성
+    # RS256 키 파일 위치 (예: file:/secrets/jwt-private.pem). 둘 다 비우면 로컬용 임시 키 자동 생성
+    private-key-location: ${JWT_PRIVATE_KEY_LOCATION:}
+    public-key-location: ${JWT_PUBLIC_KEY_LOCATION:}
     access-token-ttl: 30m
     refresh-token-ttl: 14d
   init-admin:                        # 값이 있으면 시작 시 관리자 계정 생성 (이미 있으면 건너뜀)

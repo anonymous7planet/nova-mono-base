@@ -22,7 +22,7 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 /**
  * Spring Security 설정.
  * <ul>
- *     <li>세션 미사용(STATELESS) + JWT 인증 (OAuth2 Resource Server 표준 방식)</li>
+ *     <li>세션 미사용(STATELESS) + JWT 인증 (OAuth2 Resource Server 표준 방식, RS256)</li>
  *     <li>요청 헤더 "Authorization: Bearer {accessToken}" 을 스프링 필터가 검증</li>
  *     <li>401/403 도 공통 응답 형식으로 반환</li>
  * </ul>
@@ -38,7 +38,8 @@ public class SecurityConfig {
             "/error",
             "/actuator/health", "/actuator/health/**", "/actuator/info",
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
-            "/h2-console/**"
+            "/h2-console/**",
+            "/.well-known/jwks.json"
     };
 
     /** 인증 없이 호출하는 POST API (로그인·토큰 재발급·회원가입) */

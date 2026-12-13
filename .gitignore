@@ -29,5 +29,8 @@ Thumbs.db
 logs/
 *.log
 
-# 환경변수 (비밀 값)
+# 환경변수·키 파일 (비밀 값)
 .env
+secrets/
+*.pem
+*.key

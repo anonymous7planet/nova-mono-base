@@ -49,6 +49,18 @@ class SecurityConfigTest {
     }
 
     @Test
+    @DisplayName("JWKS(공개키)는 인증 없이 조회 가능, RSA 공개키만 노출")
+    void jwks() throws Exception {
+        mockMvc.perform(get("/.well-known/jwks.json"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keys[0].kty").value("RSA"))
+                .andExpect(jsonPath("$.keys[0].alg").value("RS256"))
+                .andExpect(jsonPath("$.keys[0].kid").isNotEmpty())
+                .andExpect(jsonPath("$.keys[0].n").isNotEmpty())
+                .andExpect(jsonPath("$.keys[0].d").doesNotExist());
+    }
+
+    @Test
     @DisplayName("공통코드 조회는 인증 없이 가능")
     void commonCodesPublic() throws Exception {
         mockMvc.perform(get("/api/v1/common-codes"))

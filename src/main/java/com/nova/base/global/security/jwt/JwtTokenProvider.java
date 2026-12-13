@@ -1,7 +1,7 @@
 package com.nova.base.global.security.jwt;
 
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Access Token(JWT) 발급기.
+ * Access Token(JWT) 발급기. RS256 개인키로 서명하고 헤더에 kid(키 ID) 를 넣는다.
  * <pre>
  * sub   : 회원 외부 ID (UUID). 내부 PK 는 토큰에 넣지 않는다
  * email : 이메일
@@ -31,6 +31,7 @@ public class JwtTokenProvider {
     private final JwtEncoder jwtEncoder;
     private final JwtProperties properties;
     private final Clock clock;
+    private final JwtConfig.JwtKeyId keyId;
 
     public String createAccessToken(String subject, String email, Collection<String> roles) {
         Instant now = clock.instant();
@@ -43,7 +44,7 @@ public class JwtTokenProvider {
                 .claim(EMAIL_CLAIM, email)
                 .claim(JwtConfig.ROLES_CLAIM, List.copyOf(roles))
                 .build();
-        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+        JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).keyId(keyId.value()).build();
         return jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
     }
 

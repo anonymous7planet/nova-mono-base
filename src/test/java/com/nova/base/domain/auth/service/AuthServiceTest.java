@@ -66,7 +66,7 @@ class AuthServiceTest {
 
     @BeforeEach
     void setUp() {
-        JwtProperties props = new JwtProperties("nova", null, Duration.ofMinutes(30), Duration.ofDays(14));
+        JwtProperties props = new JwtProperties("nova", null, null, Duration.ofMinutes(30), Duration.ofDays(14));
         authService = new AuthService(memberRepository, refreshTokenRepository, passwordEncoder,
                 jwtTokenProvider, props, CLOCK);
         member = Member.builder().email("hong@nova.com").password("{bcrypt}x").name("홍길동")
