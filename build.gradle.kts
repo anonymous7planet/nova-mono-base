@@ -26,7 +26,7 @@ repositories {
     mavenCentral()
 }
 
-val springdocVersion = "3.2.1"
+val springdocVersion = "3.3.0"
 val querydslVersion = "7.8.2"      // OpenFeign QueryDSL (원조 com.querydsl 은 Hibernate 7 미지원)
 val querydslAptVersion = "7.8"     // Q 클래스 생성기 (7.8.2 는 jpa 모듈만 배포됨)
 
@@ -50,7 +50,7 @@ dependencies {
     annotationProcessor("io.github.openfeign.querydsl:querydsl-apt:$querydslAptVersion:jpa")
     annotationProcessor("jakarta.persistence:jakarta.persistence-api")
     implementation("com.github.gavlyukovskiy:p6spy-spring-boot-starter:2.1.0")
-    implementation(platform("software.amazon.awssdk:bom:2.60.4"))
+    implementation(platform("software.amazon.awssdk:bom:2.61.3"))
     implementation("software.amazon.awssdk:s3")                                     // S3 파일 저장소 (app.file.storage-type=s3)
     implementation("org.apache.tika:tika-core:4.3.0")                              // 파일 실제 형식 판별
     implementation("org.springframework.boot:spring-boot-starter-mail")             // 메일 발송 (SMTP)
